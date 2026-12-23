@@ -203,7 +203,7 @@ dash.calc('substance_list', {
   description: 'The 120 substances found in the most samples overall, for the Contains filter.',
   fn: (classified) => {
     const counts = new Map();
-    classified.forEach((r) => new Set(r.substances.split('; ').filter((s) => s && s !== 'None Detected' && s !== 'Not Tested')).forEach((s) => counts.set(s, (counts.get(s) || 0) + 1)));
+    classified.forEach((r) => new Set(r.substances.split('; ').filter((s) => s && !NOT_NAMED.test(s))).forEach((s) => counts.set(s, (counts.get(s) || 0) + 1)));
     return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 120).map(([substance, samples]) => ({ substance, samples }));
   },
 });

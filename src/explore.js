@@ -388,14 +388,15 @@
     ], groups.filter((g) => g.rows.length));
   });
 
-  // The note over the lines. A picked drug can have too few samples for one.
+  // The note over the lines. A picked substance has none, and a picked drug can have too few samples for one.
   dash.draw('trend_note', (el) => {
     const { category, region, place, source } = params(), rows = get('drug_years') || [];
-    const { note, note_states, note_places, no_line } = COPY.trend;
+    el.closest('section').querySelectorAll('.tabs, .chart, .table').forEach((part) => { part.hidden = Boolean(alone()); });
+    const { note, note_states, note_places, note_contains, no_line } = COPY.trend;
     const text = [note];
     if (!place) text.push(region || source ? note_places : note_states);
     if (category && rows.length && !rows.some((d) => d.category === category)) text.push(fill(no_line, { drug: brief(category) }));
-    el.textContent = text.join(' ');
+    el.textContent = alone() ? note_contains : text.join(' ');
   });
 
   // ------------------------------------------------------------ trend: one line per drug

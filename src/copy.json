@@ -155,6 +155,7 @@
     "note_states": "Results after 2024 are mostly from Washington, Massachusetts and North Carolina, so a line can also move because the samples came from different places.",
     "note_places": "A line can also move because the samples came from different places.",
     "no_line": "“{drug}” has no line here, because no year has 100 samples that can be compared.",
+    "note_contains": "There are no lines while “Contains” is on. By year, some numbers would be so small that they’d show what was in a single sample.",
     "tab_only": "Exactly as sold",
     "tab_missing": "Not as sold",
     "tab_fentanyl": "Contained fentanyl"

@@ -1,7 +1,7 @@
 /* The `dash` runtime: loads the counts, runs calcs, redraws charts, keeps filters in the URL. */
 (function () {
   'use strict';
-  const CONFIG = {"sources": {"counts": "data/counts.json?v=c07f5ddd8e"}, "defaults": {"region": "", "place": "", "category": "", "substance": "", "year_from": "", "year_to": "", "source": ""}};
+  const CONFIG = {"sources": {"counts": "data/counts.json?v=79815385b6"}, "defaults": {"region": "", "place": "", "category": "", "substance": "", "year_from": "", "year_to": "", "source": ""}};
   const DEFAULTS = CONFIG.defaults || {};
   const LOADING = Object.freeze({ status: 'loading' });
   const MEMO_LIMIT = 16;
@@ -250,8 +250,8 @@ const passes = (p, skip = []) => {
 };
 
 // An old link may ask for something the menus don't have, such as a place the site doesn't count. It opens without that.
-// "Contains" works by itself. What was in a sample is only counted by what it was sold as, never by place or source, so it
-// can't be told what was in any one of them.
+// "Contains" works by itself. What was in a sample is only counted by what it was sold as, never by place, source or year, so
+// it can't be told what was in any one of them.
 dash.rule((p) => {
   const { status, data: c } = dash.data('counts');
   if (status !== 'ok') return p;
@@ -306,14 +306,13 @@ dash.calc('headline', {
 dash.calc('drug_years', {
   inputs: ['counts', 'groups'],
   title: 'Outcomes by drug and year',
-  description: 'For each drug group and year with at least 100 samples sold as a specific drug: the shares only as sold, not as sold and with fentanyl. Every menu applies except drug and years.',
+  description: 'For each drug group and year with at least 100 samples sold as a specific drug: the shares only as sold, not as sold and with fentanyl. Every menu applies except drug and years. There are none for a substance, which is never counted by year.',
   fn: (counts, groups) => {
-    const p = dash.params(), s = picked(counts);
+    const p = dash.params();
+    if (p.substance) return [];
     const line = (category, year, n, only, missing, fentanyl) => ({ category, year, n, only: share(only, n), missing: share(missing, n), fentanyl: share(fentanyl, n) });
     // Counted when the site was built: [drug, year, samples, exactly as sold, not as sold, with fentanyl].
-    const ready_made = (list) => list.map(([drug, ...rest]) => line(counts.drugs[drug], ...rest));
-    if (s) return ready_made(s.trend);
-    if (!(p.source || p.region || p.place)) return ready_made(counts.trend);
+    if (!(p.source || p.region || p.place)) return counts.trend.map(([drug, ...rest]) => line(counts.drugs[drug], ...rest));
     // "Other" is a handful of unrelated drugs, so a line for it would say nothing.
     const mine = groups.filter((g) => !['Other', 'Not specified'].includes(g.category)).filter(passes(p, ['category', 'year_from', 'year_to']));
     return d3.rollups(mine, tally, (g) => g.category, (g) => g.year)
@@ -1977,14 +1976,15 @@ window.UI = (() => {
     ], groups.filter((g) => g.rows.length));
   });
 
-  // The note over the lines. A picked drug can have too few samples for one.
+  // The note over the lines. A picked substance has none, and a picked drug can have too few samples for one.
   dash.draw('trend_note', (el) => {
     const { category, region, place, source } = params(), rows = get('drug_years') || [];
-    const { note, note_states, note_places, no_line } = COPY.trend;
+    el.closest('section').querySelectorAll('.tabs, .chart, .table').forEach((part) => { part.hidden = Boolean(alone()); });
+    const { note, note_states, note_places, note_contains, no_line } = COPY.trend;
     const text = [note];
     if (!place) text.push(region || source ? note_places : note_states);
     if (category && rows.length && !rows.some((d) => d.category === category)) text.push(fill(no_line, { drug: brief(category) }));
-    el.textContent = text.join(' ');
+    el.textContent = alone() ? note_contains : text.join(' ');
   });
 
   // ------------------------------------------------------------ trend: one line per drug

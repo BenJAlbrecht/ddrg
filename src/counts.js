@@ -19,8 +19,8 @@ const passes = (p, skip = []) => {
 };
 
 // An old link may ask for something the menus don't have, such as a place the site doesn't count. It opens without that.
-// "Contains" works by itself. What was in a sample is only counted by what it was sold as, never by place or source, so it
-// can't be told what was in any one of them.
+// "Contains" works by itself. What was in a sample is only counted by what it was sold as, never by place, source or year, so
+// it can't be told what was in any one of them.
 dash.rule((p) => {
   const { status, data: c } = dash.data('counts');
   if (status !== 'ok') return p;
@@ -75,14 +75,13 @@ dash.calc('headline', {
 dash.calc('drug_years', {
   inputs: ['counts', 'groups'],
   title: 'Outcomes by drug and year',
-  description: 'For each drug group and year with at least 100 samples sold as a specific drug: the shares only as sold, not as sold and with fentanyl. Every menu applies except drug and years.',
+  description: 'For each drug group and year with at least 100 samples sold as a specific drug: the shares only as sold, not as sold and with fentanyl. Every menu applies except drug and years. There are none for a substance, which is never counted by year.',
   fn: (counts, groups) => {
-    const p = dash.params(), s = picked(counts);
+    const p = dash.params();
+    if (p.substance) return [];
     const line = (category, year, n, only, missing, fentanyl) => ({ category, year, n, only: share(only, n), missing: share(missing, n), fentanyl: share(fentanyl, n) });
     // Counted when the site was built: [drug, year, samples, exactly as sold, not as sold, with fentanyl].
-    const ready_made = (list) => list.map(([drug, ...rest]) => line(counts.drugs[drug], ...rest));
-    if (s) return ready_made(s.trend);
-    if (!(p.source || p.region || p.place)) return ready_made(counts.trend);
+    if (!(p.source || p.region || p.place)) return counts.trend.map(([drug, ...rest]) => line(counts.drugs[drug], ...rest));
     // "Other" is a handful of unrelated drugs, so a line for it would say nothing.
     const mine = groups.filter((g) => !['Other', 'Not specified'].includes(g.category)).filter(passes(p, ['category', 'year_from', 'year_to']));
     return d3.rollups(mine, tally, (g) => g.category, (g) => g.year)

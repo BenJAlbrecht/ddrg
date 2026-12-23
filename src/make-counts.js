@@ -2,9 +2,10 @@
 
    calcs.js does the counting. This keeps only what the page needs and prints it as JSON. The most it says about one sample
    is its drug group, result, state, year, source and whether it had fentanyl in it. What else was in a sample can't be
-   worked out from it. A substance is only counted by drug group and result, and by drug group and year where at least 100
-   samples had it. Counts by place, or its yearly share with fentanyl, would give away what was in some single samples, so
-   they are left out. */
+   worked out from it. A substance is only counted by drug group and result, because counts by state, source or year would
+   give away what was in some single samples. The menu also leaves out a substance that could be guessed: see `tells`. The
+   findings have a few more numbers, each about at least 100 samples, and the mixes found in pink cocaine, which don't say
+   where or when. */
 const fs = require('fs');
 const path = require('path');
 const d3 = require('../assets/vendor/d3.min.js');
@@ -20,7 +21,7 @@ const cells = (row) => { Object.keys(row).forEach((k) => { if (row[k] === '') ro
 const done = { samples: d3.csvParse(fs.readFileSync(process.argv[2], 'utf8').replace(/^\uFEFF/, ''), cells) };
 const get = (id) => done[id] || (done[id] = calcs[id].fn(...calcs[id].inputs.map(get)));
 // The same calculations with one filter set.
-const FILTERED = ['filtered', 'headline', 'drug_years'];
+const FILTERED = ['filtered', 'headline'];
 const withFilter = (filter, fn) => {
   params = { ...NO_FILTERS, ...filter };
   FILTERED.forEach((id) => { delete done[id]; });
@@ -64,13 +65,16 @@ const columns = {
   ...Object.fromEntries([...RESULTS, 'fentanyl'].map((k) => [k, groups.map((g) => g[k])])),
 };
 
+// Few samples share some drugs and results. If more than half of those had a substance, anyone who knows of one such sample
+// could guess it was in there.
+const FEW = 100, size = d3.rollup(get('classified'), tallyOf, (r) => r.category);
+const tells = ([drug, ...n]) => n.some((had, i) => size.get(drugs[drug])[i] < FEW && had > size.get(drugs[drug])[i] / 2);
 const substances = get('substance_list').map(({ substance }) => withFilter({ substance }, () => ({
   name: substance,
   fentanyl: get('headline')[1].fentanyl_n,
   // Drug group: how many had each result.
   drugs: d3.rollups(get('filtered'), tallyOf, (r) => r.category).map(([drug, n]) => [drugs.indexOf(drug), ...n]).sort((a, b) => a[0] - b[0]),
-  trend: trend(get('drug_years'), ['only', 'missing']),
-})));
+}))).filter((s) => !s.drugs.some(tells));
 function tallyOf(rows) {
   const KEY = { 'Only what it was sold as': 'only', 'It plus other substances': 'plus', 'Not what it was sold as': 'missing' };
   return RESULTS.map((k) => rows.filter((r) => (KEY[r.outcome] || 'none') === k).length);
