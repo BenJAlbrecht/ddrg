@@ -1,0 +1,9 @@
+{
+  "network": {
+    "title": "Which substances turn up together?",
+    "note": "Bigger bubbles turned up in more samples. Lines connect substances found in the same sample. Colors show the role each substance played.",
+    "key_only": "What it was sold as",
+    "key_plus": "Mixed in with it",
+    "key_missing": "Found instead of it"
+  }
+}

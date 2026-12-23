@@ -1,0 +1,13 @@
+{
+  "logos": {
+    "tab": "Pill logos",
+    "stat": "Same logo, {min} to {max} mg",
+    "title": "The logo doesn’t tell you the dose",
+    "body": "One Punisher pill had <b>{min} mg</b> of MDMA. Another had <b>{max} mg</b>. The other logos varied a lot too. These pills were weighed by testing services in Switzerland and Austria, which mostly post warnings about strong ones, so most weaker pills are missing here.",
+    "hint": "Each dot is a pill, and the blue ones had something else mixed in. Hover over or tap one to see it.",
+    "line": "High dose: over {mg} mg",
+    "count": "{n} pills",
+    "mg": "MDMA",
+    "method": "Pill logos are the ten most common on pills weighed in Switzerland and Austria. Skulls are left out because they come in several designs. The high-dose line is where SaferParty in Zurich starts its warnings."
+  }
+}

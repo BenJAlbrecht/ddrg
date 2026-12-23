@@ -1,0 +1,14 @@
+      <!-- In the row of tabs -->
+      <button type="button" data-tab="logos"><b>{{logos.tab}}</b><span data-draw="logos_stat"></span></button>
+
+      <!-- After the last finding -->
+      <article class="finding finding-wide" data-finding="logos" hidden>
+        <div class="finding-text">
+          <h3 class="h3">{{logos.title}}</h3>
+          <p data-draw="logos_text"></p>
+          <p class="hint">{{logos.hint}}</p>
+        </div>
+        <div class="finding-chart">
+          <div class="doses" data-draw="logos"></div>
+        </div>
+      </article>

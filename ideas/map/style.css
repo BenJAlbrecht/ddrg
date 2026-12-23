@@ -1,0 +1,21 @@
+/* Where the samples came from */
+:root { --land: #272731; --land-edge: #535366; }
+.globe { position: relative; min-height: 380px; }
+.globe canvas { display: block; }
+.globe svg { position: absolute; inset: 0; overflow: hidden; cursor: grab; touch-action: pan-y; }
+.globe svg:active { cursor: grabbing; }
+.globe [role="button"] { cursor: pointer; }
+.globe .f-none { fill: var(--none); }
+.spot { transition: opacity 0.18s; }
+.spot.is-off { opacity: 0.25; }
+.spot text { fill: var(--ink); font-size: 13px; font-weight: 450; paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+.map-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 32px; margin-top: 16px; }
+.map-foot .legend { margin-top: 0; }
+.offmap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 20px; font-size: 14px; }
+.offmap .note { font-size: 14px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 4px 0; color: var(--muted); font-size: 14px; line-height: 1.4; }
+.chip:hover, .chip[aria-pressed="true"] { color: var(--ink); }
+.chip[aria-pressed="true"] { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; }
+.ring { fill: var(--paper); }
+.is-picked .ring { fill: var(--ink); }
+svg [role="button"]:focus-visible { outline: 2.5px solid var(--ink); outline-offset: 2px; border-radius: 6px; }

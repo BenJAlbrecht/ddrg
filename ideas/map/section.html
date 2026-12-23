@@ -1,0 +1,18 @@
+  <section class="wrap part" id="where">
+    <div class="part-head">
+      <div>
+        <h3 class="h3">{{map.title}}</h3>
+        <p class="note">{{map.note}}</p>
+      </div>
+      <div class="tabs" role="group" aria-label="{{map.title}}" data-tabs="map">
+        <button type="button" data-tab="us">{{map.view_us}}</button>
+        <button type="button" data-tab="europe">{{map.view_europe}}</button>
+        <button type="button" data-tab="world">{{map.view_world}}</button>
+      </div>
+    </div>
+    <div class="chart globe" data-draw="globe" role="figure" aria-label="{{map.title}}"></div>
+    <div class="map-foot">
+      <ul class="legend" data-legend="outcomes"></ul>
+      <div class="offmap" data-draw="offmap"></div>
+    </div>
+  </section>

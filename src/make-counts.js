@@ -1,0 +1,69 @@
+/* Turns the full data into the counts the page gets. build_site.py runs this: node src/make-counts.js <data file>
+
+   calcs.js does the counting. This keeps only what the page needs and prints it as JSON. The most it says about one sample
+   is its drug group, result, state or country, year, source and whether it had fentanyl in it. What else was in a sample
+   can't be worked out from it. A substance is only counted by drug group and result, where at least 100 samples share the
+   same two, and by drug group and year where at least 20 samples had it. Counts by place, or its yearly share with
+   fentanyl, would give away what was in some single samples, so they are left out. */
+const fs = require('fs');
+const path = require('path');
+const d3 = require('../assets/vendor/d3.min.js');
+
+// Stands in for the page's `dash`, so calcs.js can run here.
+const NO_FILTERS = { region: '', place: '', category: '', substance: '', year_from: '', year_to: '', source: '' };
+const calcs = {};
+let params = NO_FILTERS;
+const dash = { calc: (id, spec) => { calcs[id] = spec; }, params: () => params };
+new Function('dash', 'd3', fs.readFileSync(path.join(__dirname, 'calcs.js'), 'utf8'))(dash, d3);
+
+const cells = (row) => { Object.keys(row).forEach((k) => { if (row[k] === '') row[k] = null; }); return row; };
+const done = { samples: d3.csvParse(fs.readFileSync(process.argv[2], 'utf8').replace(/^\uFEFF/, ''), cells) };
+const get = (id) => done[id] || (done[id] = calcs[id].fn(...calcs[id].inputs.map(get)));
+// The same calculations with one filter set.
+const FILTERED = ['filtered', 'headline', 'drug_years'];
+const withFilter = (filter, fn) => {
+  params = { ...NO_FILTERS, ...filter };
+  FILTERED.forEach((id) => { delete done[id]; });
+  const out = fn();
+  params = NO_FILTERS;
+  FILTERED.forEach((id) => { delete done[id]; });
+  return out;
+};
+
+const RESULTS = ['only', 'plus', 'missing', 'none'];
+const drugs = d3.rollups(get('classified'), (v) => v.length, (r) => r.category).sort((a, b) => b[1] - a[1]).map(([drug]) => drug);
+const places = get('place_list').sort((a, b) => d3.ascending(a.place, b.place));
+const sources = get('sources').map((d) => d.source);
+const placeAt = new Map(places.map((d, i) => [d.place, i]));
+// The trend's shares go out as numbers of samples.
+const trend = (rows, keys) => rows.map((d) => [drugs.indexOf(d.category), d.year, d.n, ...keys.map((k) => Math.round((d[k] / 100) * d.n))]);
+
+// Columns instead of rows, with a number for each name, which makes a much smaller file.
+const groups = get('groups');
+const columns = {
+  year: groups.map((g) => g.year), drug: groups.map((g) => drugs.indexOf(g.category)), place: groups.map((g) => placeAt.get(g.place)), source: groups.map((g) => sources.indexOf(g.source)),
+  ...Object.fromEntries([...RESULTS, 'fentanyl'].map((k) => [k, groups.map((g) => g[k])])),
+};
+
+const substances = get('substance_list').map(({ substance }) => withFilter({ substance }, () => ({
+  name: substance,
+  fentanyl: get('headline')[1].fentanyl_n,
+  // Drug group: how many had each result.
+  drugs: d3.rollups(get('filtered'), tallyOf, (r) => r.category).map(([drug, n]) => [drugs.indexOf(drug), ...n]).sort((a, b) => a[0] - b[0]),
+  trend: trend(get('drug_years'), ['only', 'missing']),
+})));
+function tallyOf(rows) {
+  const KEY = { 'Only what it was sold as': 'only', 'It plus other substances': 'plus', 'Not what it was sold as': 'missing' };
+  return RESULTS.map((k) => rows.filter((r) => (KEY[r.outcome] || 'none') === k).length);
+}
+
+process.stdout.write(JSON.stringify({
+  drugs,
+  places: places.map((d) => [d.place, d.place_name, d.region]),
+  sources,
+  groups: columns,
+  trend: trend(get('drug_years'), ['only', 'missing', 'fentanyl']),
+  substances,
+  opening: get('plates').map(({ category, only, plus, missing }) => ({ category, only, plus, missing })),
+  findings: get('site_story'),
+}));

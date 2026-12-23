@@ -1,0 +1,11 @@
+{
+  "map": {
+    "title": "Where the samples came from",
+    "note": "Bigger circles mean more samples. Colors show the results. Drag to spin the globe.",
+    "view_us": "US",
+    "view_europe": "Europe",
+    "view_world": "World",
+    "offmap": "Not on the map",
+    "top": "Most often sold as"
+  }
+}

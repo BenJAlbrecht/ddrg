@@ -1,0 +1,9 @@
+/* Results by state and country */
+#places .scroll { margin-top: 18px; }
+#places tbody tr { cursor: pointer; }
+#places tbody tr:hover td { background: #121217; }
+#places tbody .is-on td { background: #24242d; }
+.data .pick { font-weight: 500; }
+.data .bar { min-width: 130px; }
+.mini { display: flex; gap: 2px; height: 10px; }
+.mini i { flex: 1 1 0; min-width: 2px; border-radius: 2px; }

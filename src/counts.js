@@ -1,0 +1,96 @@
+/* What the menus ask for, worked out from data/counts.json. That file has no samples in it, only groups of them: the ones sold
+   as the same kind of drug, from one state or country, one year and one source, with how many had each result. */
+const RESULTS = ['only', 'plus', 'missing', 'none'];
+const share = (a, b) => (b ? (a / b) * 100 : null); // rounded once, where it is shown
+// Adds groups up.
+const tally = (groups) => {
+  const t = { only: 0, plus: 0, missing: 0, none: 0, fentanyl: 0 };
+  groups.forEach((g) => Object.keys(t).forEach((k) => { t[k] += g[k] || 0; }));
+  t.claimed = t.only + t.plus + t.missing;
+  t.total = t.claimed + t.none;
+  return t;
+};
+// One filter test; `skip` names the filters a chart sets itself and so should not apply to it.
+const passes = (p, skip = []) => {
+  const on = (k) => p[k] && !skip.includes(k);
+  const from = on('year_from') ? Number(p.year_from) : -Infinity;
+  const to = on('year_to') ? Number(p.year_to) : Infinity;
+  return (g) => ['source', 'region', 'place', 'category'].every((k) => !on(k) || g[k] === p[k]) && g.year >= from && g.year <= to;
+};
+
+// "Contains" works by itself. What was in a sample is only counted by what it was sold as, never by place or source, so it
+// can't be told what was in any one of them. An old link may name a substance the menu doesn't have; it opens without it.
+dash.rule((p) => {
+  const list = dash.data('substance_list');
+  if (!p.substance || list.status !== 'ok') return p;
+  return list.data.some((d) => d.substance === p.substance) ? { substance: p.substance } : { ...p, substance: '' };
+});
+
+dash.calc('groups', {
+  inputs: ['counts'],
+  title: 'Samples by drug, place, year and source',
+  description: 'How many samples had each result, and how many contained fentanyl.',
+  fn: ({ drugs, places, sources, groups: c }) => c.year.map((year, i) => {
+    const [place, place_name, region] = places[c.place[i]];
+    const g = { category: drugs[c.drug[i]], place, place_name, region, source: sources[c.source[i]], year, fentanyl: c.fentanyl[i] };
+    RESULTS.forEach((k) => { g[k] = c[k][i]; });
+    return g;
+  }),
+});
+
+// The substance picked under "Contains", if there is one.
+const picked = (counts) => { const { substance } = dash.params(); return substance ? counts.substances.find((s) => s.name === substance) : null; };
+
+dash.calc('filtered', {
+  inputs: ['counts', 'groups'],
+  title: 'Groups matching the menus',
+  description: 'The groups left after every menu. With a substance picked: how many samples with it were sold as each kind of drug, and their results.',
+  fn: (counts, groups) => {
+    const s = picked(counts);
+    if (!s) return groups.filter(passes(dash.params()));
+    return s.drugs.map(([drug, ...n]) => ({ category: counts.drugs[drug], ...Object.fromEntries(RESULTS.map((k, i) => [k, n[i]])) }));
+  },
+});
+
+dash.calc('headline', {
+  inputs: ['counts', 'groups', 'filtered'],
+  title: 'Headline figures',
+  description: 'Counts and shares for every sample (scope all) and for the samples that match the menus (scope filtered).',
+  fn: (counts, groups, filtered) => {
+    const summarize = (scope, t) => ({
+      scope, total: t.total, claimed: t.claimed, fentanyl_n: t.fentanyl, fentanyl_pct: share(t.fentanyl, t.total),
+      ...Object.fromEntries(['only', 'plus', 'missing'].flatMap((k) => [[`${k}_n`, t[k]], [`${k}_pct`, share(t[k], t.claimed)]])),
+    });
+    const s = picked(counts);
+    return [summarize('all', tally(groups)), summarize('filtered', { ...tally(filtered), ...(s ? { fentanyl: s.fentanyl } : {}) })];
+  },
+});
+
+dash.calc('drug_years', {
+  inputs: ['counts', 'groups'],
+  title: 'Outcomes by drug and year',
+  description: 'For each drug group and year with at least 20 samples sold as a specific drug: the shares only as sold, not as sold and with fentanyl. Every menu applies except drug and years. Leaves out the services that mostly post warnings unless a source, region or place is picked.',
+  fn: (counts, groups) => {
+    const p = dash.params(), s = picked(counts);
+    const line = ({ category, year, n, ...with_n }) => ({ category, year, n, ...Object.fromEntries(Object.entries(with_n).map(([k, v]) => [k, share(v, n)])) });
+    // Counted when the site was built: [drug, year, samples, exactly as sold, not as sold, with fentanyl].
+    const ready_made = (list) => list.map(([drug, year, n, only, missing, fentanyl]) => line({ category: counts.drugs[drug], year, n, only, missing, ...(fentanyl == null ? {} : { fentanyl }) }));
+    if (s) return ready_made(s.trend);
+    if (!(p.source || p.region || p.place)) return ready_made(counts.trend);
+    // "Other" is a handful of unrelated drugs, so a line for it would say nothing.
+    const mine = groups.filter((g) => !['Other', 'Not specified'].includes(g.category)).filter(passes(p, ['category', 'year_from', 'year_to']));
+    return d3.rollups(mine, tally, (g) => g.category, (g) => g.year)
+      .flatMap(([category, years]) => years.filter(([, t]) => t.claimed >= 20).map(([year, { claimed: n, only, missing, fentanyl }]) => line({ category, year, n, only, missing, fentanyl })))
+      .sort((a, b) => d3.ascending(a.category, b.category) || a.year - b.year);
+  },
+});
+
+// What each menu offers.
+dash.calc('substance_list', { inputs: ['counts'], title: 'Substances to filter by', description: 'The 120 substances found in the most samples.', fn: (counts) => counts.substances.map((s) => ({ substance: s.name })) });
+dash.calc('years', { inputs: ['groups'], title: 'Years with results', description: 'For the year menus.', fn: (groups) => [...new Set(groups.map((g) => g.year))].sort((a, b) => a - b).map((year) => ({ year })) });
+dash.calc('sources', { inputs: ['counts'], title: 'Where the samples come from', description: 'For the source menu, the largest first.', fn: (counts) => counts.sources.map((source) => ({ source })) });
+dash.calc('place_list', { inputs: ['counts'], title: 'Places to filter by', description: 'Every US state and country with a result, plus Online and Unknown, with their regions.', fn: (counts) => counts.places.map(([place, place_name, region]) => ({ place, place_name, region })) });
+
+// Worked out when the site was built (see calcs.js): the 100 bars in the opening, and the findings.
+dash.calc('plates', { inputs: ['counts'], title: 'Outcomes for the 100 bars in the opening', description: 'For all drugs and for each one. Ignores the menus.', fn: (counts) => counts.opening });
+dash.calc('site_story', { inputs: ['counts'], title: 'Figures for the findings', description: 'Ignores the menus.', fn: (counts) => counts.findings });

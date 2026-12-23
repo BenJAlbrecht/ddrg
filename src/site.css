@@ -1,0 +1,372 @@
+/* The look: a club at night. One black room, no panels or bands. Color belongs to results only: lime is the
+   drug it was sold as, blue is that drug with something mixed in, pink is something else instead. One typeface, kept
+   light: size and space do the work that weight and boxes would. The page is dark whatever the reader's
+   system setting. */
+@font-face { font-family: Archivo; src: url("vendor/archivo.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+
+:root {
+  color-scheme: dark;
+  --paper: #08080b;
+  --ink: #ececf1;
+  --soft-ink: #b9b9c5;
+  --muted: #a6a6b4;
+  --line: #2a2a34;
+  --only: #c6ff1a;
+  --plus: #2f9dff;
+  --missing: #ff3d86;
+  --none: #5c5c6e;
+  --soft: #9293ab;
+  --edge: #535366;
+  --max: 1240px;
+  --gutter: clamp(18px, 4.5vw, 48px);
+  --nav-h: 56px;
+}
+/* The same colors at the full strength of screens that go beyond the standard range. shared.js draws to match. */
+@media (color-gamut: p3) {
+  @supports (color: color(display-p3 1 1 1)) {
+    :root { --only: color(display-p3 0.776 1 0.102); --plus: color(display-p3 0.184 0.616 1); --missing: color(display-p3 1 0.239 0.525); }
+  }
+}
+/* On paper: dark text, since browsers leave the background out. */
+@media print { :root { --paper: #fff; --ink: #111; --soft-ink: #333; --muted: #555; --line: #ddd; } }
+
+/* ---- base ---- */
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--paper); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: calc(var(--nav-h) + 20px); }
+body { position: relative; margin: 0; color: var(--ink); font: 400 16px/1.55 Archivo, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+h1, h2, h3, p, ul, ol, figure, dl, dd { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; text-align: inherit; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2.5px solid var(--ink); outline-offset: 3px; }
+.wrap { width: 100%; max-width: calc(var(--max) + 2 * var(--gutter)); margin-inline: auto; padding-inline: var(--gutter); }
+.skip { position: absolute; left: 12px; top: -80px; z-index: 60; padding: 10px 16px; background: var(--ink); color: var(--paper); }
+.skip:focus { top: 10px; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
+/* Result colors, for HTML (b-), SVG fills (f-) and strokes (s-) */
+.b-only { background: var(--only); }
+.b-plus { background: var(--plus); }
+.b-missing { background: var(--missing); }
+.b-ink { background: var(--ink); }
+.b-empty { background: transparent; }
+.f-only { fill: var(--only); } .f-plus { fill: var(--plus); } .f-missing { fill: var(--missing); } .f-ink { fill: var(--ink); } .f-soft { fill: var(--soft); }
+.s-only { stroke: var(--only); } .s-plus { stroke: var(--plus); } .s-ink { stroke: var(--ink); } .s-soft { stroke: var(--soft); }
+.sw { display: inline-block; flex: none; width: 11px; height: 11px; border-radius: 50%; margin-right: 7px; }
+
+/* ---- type ---- */
+.title, .h2, .h3 { text-wrap: balance; }
+.title { font-weight: 400; font-size: clamp(30px, 3.1vw, 44px); line-height: 1.12; letter-spacing: -0.025em; }
+.h2 { font-weight: 400; font-size: clamp(27px, 2.7vw, 38px); line-height: 1.12; letter-spacing: -0.022em; }
+.h3 { font-weight: 450; font-size: clamp(20px, 1.7vw, 23px); line-height: 1.22; letter-spacing: -0.012em; }
+.note { color: var(--muted); font-size: 15px; line-height: 1.5; }
+.hint { color: var(--muted); font-size: 14px; line-height: 1.45; }
+.empty { padding: 40px 0; color: var(--muted); }
+
+/* ---- navigation ---- */
+.nav { position: sticky; top: 0; z-index: 40; background: var(--paper); }
+.nav-in { height: var(--nav-h); display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 500; letter-spacing: -0.01em; text-decoration: none; }
+.nav-links { display: flex; gap: clamp(16px, 2.6vw, 32px); }
+.nav-links a { display: block; padding: 6px 0; font-size: 14px; color: var(--muted); text-decoration: none; white-space: nowrap; }
+.nav-links a:hover, .nav-links a[aria-current] { color: var(--ink); }
+@media (max-width: 385px) { .nav-links li:last-child { display: none; } }
+
+/* The mirror ball's light: behind everything on the page, and copied into the two bars that stay on screen (light.js). */
+.light { position: absolute; inset: 0; z-index: -1; overflow: hidden; overflow-anchor: none; pointer-events: none; } /* never what the browser holds on to while the page fills in */
+.light canvas { position: absolute; left: 0; }
+.light-copy { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+
+/* ---- opening ---- */
+.opening { position: relative; overflow: hidden; overflow: clip; }
+.opening canvas { position: absolute; left: 0; top: 0; }
+.opening-in { position: relative; display: flex; flex-direction: column; min-height: calc(100svh - var(--nav-h)); padding-block: clamp(26px, 7vh, 80px) 20px; }
+.lede { margin-top: 16px; max-width: 29em; font-size: 16px; color: var(--soft-ink); text-wrap: balance; } /* its two sentences get a line each */
+.lede b { font-weight: 550; }
+/* The mirror ball, its light and the wave are painted behind this space. Nothing else goes in it. */
+.room { flex: 1; min-height: 250px; }
+.cap { margin-top: 14px; font-size: 15px; }
+/* opening.js sets each count under its own bars. */
+.tallies { position: relative; height: 60px; margin-top: 7px; }
+.tally { position: absolute; top: 0; font-size: 15px; line-height: 1.35; color: var(--soft-ink); white-space: nowrap; }
+.tally b { display: block; font-weight: 350; font-size: 34px; line-height: 1.15; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.tally .sw { width: 9px; height: 9px; }
+.choose { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 16px; font-size: 15px; }
+.choose button { padding: 6px 0; }
+@media (max-width: 999px) { .room { min-height: 360px; } }
+/* Here the longest of these lines takes two rows. Room for both is always kept, so nothing moves when the drug changes. */
+@media (max-width: 460px) { .cap { display: flex; align-items: flex-end; min-height: 3.1em; text-wrap: balance; } .room { min-height: 336px; } }
+@media (max-width: 760px) {
+  .opening-in { padding-block: 22px 18px; }
+  .tallies { height: auto; }
+  .tally { position: static; display: flex; align-items: baseline; gap: 12px; }
+  .tally .sw { order: -1; align-self: center; margin: 0; }
+  .tally b { font-size: 24px; min-width: 1.3em; }
+  .choose { margin-top: 12px; }
+}
+
+/* Choices are plain words. The chosen one is underlined. */
+.choose button, .tabs button { color: var(--muted); white-space: nowrap; }
+.choose button:hover, .tabs button:hover { color: var(--ink); }
+.tabs button:disabled { color: var(--muted); opacity: 0.45; cursor: default; }
+.choose [aria-pressed="true"], .tabs [aria-pressed="true"] { color: var(--ink); text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; }
+
+/* 100 samples as dots or bags, beside a finding */
+.plate { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px; }
+.plate:empty { aspect-ratio: 1; } /* keeps its space until it is drawn */
+.well { aspect-ratio: 1; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--line); }
+.well i { display: block; width: 100%; height: 100%; border-radius: 50%; }
+
+/* ---- findings ---- */
+.findings { padding-top: clamp(48px, 6vw, 80px); }
+.finding { display: grid; grid-template-columns: minmax(0, 3.7fr) minmax(0, 4.5fr) minmax(0, 3.3fr); gap: 28px clamp(24px, 3.6vw, 56px); align-items: center; margin-top: clamp(56px, 7vw, 96px); }
+/* The drugs: a list with a line for each, like the tracks on a record. A wide screen has room for all seven side by side. */
+.finding-tabs { display: grid; gap: 1px; margin-top: clamp(22px, 4vw, 52px); }
+.finding-tabs button { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 7px 0; color: var(--muted); transition: color 0.15s; }
+.finding-tabs b { font-weight: 450; font-size: 19px; line-height: 1.15; letter-spacing: -0.01em; white-space: nowrap; text-underline-offset: 7px; text-decoration-thickness: 1px; }
+.finding-tabs span { min-height: 1.4em; font-size: 13.5px; line-height: 1.4; }
+@media (min-width: 480px) {
+  .finding-tabs { justify-items: start; }
+  .finding-tabs b { min-width: 9.6em; }
+}
+@media (min-width: 1020px) {
+  .finding-tabs { grid-template-columns: repeat(7, auto); justify-content: space-between; column-gap: 20px; }
+  .finding-tabs button { flex-direction: column; justify-content: start; gap: 7px; padding: 0; }
+  .finding-tabs b { min-width: 0; }
+  .finding-tabs span { max-width: 8em; text-wrap: balance; }
+}
+.finding-tabs button:hover, .finding-tabs [aria-pressed="true"] { color: var(--ink); }
+.finding-tabs [aria-pressed="true"] b { text-decoration: underline; }
+.finding-panels { overflow-x: clip; margin-inline: -18px; padding-inline: 18px; } /* room for a playhead's handle at either end */
+.finding-panels .finding { align-items: start; margin-top: clamp(32px, 4vw, 52px); }
+@media (min-width: 1041px) {
+  .finding-panels { min-height: 560px; } /* as tall as the tallest, so nothing below jumps when the tab changes */
+  .finding-panels .finding { grid-template-rows: auto 1fr; }
+  .finding-text { grid-area: 1 / 1; }
+  .finding .scope { grid-area: 2 / 1; }
+  .finding-chart, .pillsets { grid-area: 1 / 2 / span 2; }
+  .finding-plate { grid-area: 1 / 3 / span 2; }
+}
+.finding-chart { min-width: 0; }
+.cuts-label { margin-bottom: 10px; font-size: 14.5px; font-weight: 450; line-height: 1.35; }
+.cuts { margin-bottom: 14px; }
+.cuts b { margin-right: 4px; font-weight: 550; }
+.rest .line { stroke-width: 1.5; opacity: 0.4; }
+.finding-pills, .finding-wide { grid-template-columns: minmax(0, 3.7fr) minmax(0, 8.28fr); } /* so every tab's picture starts at the same place */
+.finding-text p { margin-top: 14px; max-width: 33em; font-size: 15.5px; }
+.finding-text b { font-weight: 550; }
+.finding-line { min-height: 360px; touch-action: pan-y; }
+.finding-plate .plate { max-width: 340px; }
+/* Cocaine is shown as 100 zip bags, ketamine as 100 vials. */
+.finding-plate .is-bags { gap: 9px 6px; }
+.finding-plate .is-vials { gap: 7px 8px; }
+.is-bags:empty { aspect-ratio: 4 / 5; }
+.is-vials:empty { aspect-ratio: 4 / 5; }
+.is-bags .well { aspect-ratio: 5 / 6; border-radius: 0; box-shadow: none; }
+.is-vials .well { aspect-ratio: 5 / 7; border-radius: 0; box-shadow: none; }
+.is-bags .well i, .is-vials .well i { border-radius: 0; -webkit-mask: var(--shape) center / 100% 100% no-repeat; mask: var(--shape) center / 100% 100% no-repeat; }
+.is-vials .well i { --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 32' preserveAspectRatio='none'%3E%3Crect x='3.5' width='13' height='5' rx='1.4'/%3E%3Cpath d='M6 6.6H14V9.4C14 11.2 19 11.8 19 15.4V29A3 3 0 0 1 16 32H4A3 3 0 0 1 1 29V15.4C1 11.8 6 11.2 6 9.4z'/%3E%3C/svg%3E"); }
+.is-bags .well i { --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 24' preserveAspectRatio='none'%3E%3Crect width='20' height='3.4' rx='1.4'/%3E%3Cpath d='M.6 4.7H19.4V20A4 4 0 0 1 15.4 24H4.6A4 4 0 0 1 .6 20z'/%3E%3C/svg%3E"); }
+.finding-plate .legend:empty { display: none; }
+/* Fentanyl is shown as one record, with a slice for each drug and a dot for each sample. */
+.record { position: relative; }
+.disc canvas { display: block; }
+.slice { position: absolute; color: var(--muted); font-size: 13.5px; line-height: 1.35; font-variant-numeric: tabular-nums; white-space: nowrap; transition: opacity 0.15s; }
+.slice b { display: block; color: var(--ink); font-size: 15px; font-weight: 450; }
+.slice span { display: block; }
+.slice.is-on, .slice.is-on b { color: var(--ink); }
+.slice.is-off { opacity: 0.45; }
+.record.is-narrow .slices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; margin-top: 20px; }
+.record.is-narrow .slice { position: static; }
+.row-name { fill: var(--ink); font-size: 15px; font-weight: 450; paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
+.row-note { fill: var(--muted); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.pad { fill: var(--line); opacity: 0.55; }
+.beat { transition: opacity 0.12s; }
+.pads { touch-action: pan-y; }
+.pads .hit { cursor: ew-resize; }
+.beat.is-off { opacity: 0.4; }
+/* Which samples were counted: under the text on a wide screen, last on a narrow one. */
+.scope { max-width: 36em; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+.finding-plate figcaption, .pillset figcaption { margin-bottom: 14px; font-size: 14.5px; font-weight: 450; line-height: 1.35; }
+.finding-plate figcaption { min-height: 2.7em; text-wrap: balance; }
+.pillsets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px clamp(24px, 3.6vw, 56px); align-items: end; }
+.pills { display: block; width: 100%; height: auto; overflow: visible; }
+.pill { transition: opacity 0.15s; cursor: default; }
+.pill.is-off { opacity: 0.18; }
+.score { fill: none; stroke: var(--paper); stroke-width: 1.6; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 16px; font-size: 14.5px; line-height: 1.4; }
+.legend li { display: inline-flex; align-items: center; }
+.legend b { margin-right: 5px; font-weight: 550; }
+.chips { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 12px; }
+.chips li { display: inline-flex; align-items: baseline; gap: 6px; padding: 4px 0; color: var(--muted); font-size: 14px; line-height: 1.4; cursor: default; }
+@media (max-width: 1040px) {
+  .finding { grid-template-columns: minmax(0, 1fr) minmax(0, 0.66fr); }
+  .finding-text, .scope { grid-column: 1 / -1; }
+  .finding-pills, .finding-wide { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .finding, .pillsets { grid-template-columns: minmax(0, 1fr); }
+  .finding-plate figcaption { min-height: 0; }
+  .finding-line { min-height: 280px; }
+  /* Small enough to see the line and the plate at once. */
+  .finding-plate .plate { max-width: 320px; }
+  .finding-plate :is(.is-bags, .is-vials) { max-width: 280px; }
+}
+
+/* ---- charts, shared ---- */
+.svg { display: block; overflow: visible; font-stretch: 88%; }
+.grid line, .playhead line, .pad, .pad-lit { shape-rendering: crispEdges; }
+.grid line { stroke: var(--line); }
+.grid text, .ticks text { fill: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.ticks .is-on { fill: var(--ink); font-weight: 700; }
+.line { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.area { opacity: 0.12; }
+.dim .line { opacity: 0.22; }
+.hit { fill: transparent; }
+.finding-line .hit { cursor: ew-resize; }
+.playhead { pointer-events: none; }
+.playhead:focus { outline: none; }
+.playhead line { stroke: var(--ink); stroke-width: 1.5; }
+.playhead .grip { fill: var(--ink); }
+.playhead:focus-visible .grip { stroke: var(--paper); stroke-width: 3; outline: 2.5px solid var(--ink); }
+.playhead circle { stroke: var(--paper); stroke-width: 2; }
+@media (prefers-reduced-motion: no-preference) { .mark text { transition: transform 0.16s ease-out; } } /* a label moves over when a line comes near it */
+.playhead text { fill: var(--ink); font-size: 15px; font-weight: 500; paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
+
+.tip { position: fixed; z-index: 70; max-width: min(340px, calc(100vw - 16px)); padding: 11px 14px; background: #24242d; color: var(--ink); border-radius: 10px; box-shadow: 0 0 0 1px var(--edge); font-size: 14px; line-height: 1.4; pointer-events: none; }
+.tip strong { display: block; font-weight: 700; }
+.tip dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1px 14px; margin-top: 5px; font-stretch: 90%; }
+.tip dt { opacity: 0.78; }
+.tip dd { font-variant-numeric: tabular-nums; }
+.tip p { margin-top: 2px; opacity: 0.85; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 2px 20px; }
+.tabs button { display: inline-flex; align-items: center; padding: 6px 0; font-size: 14.5px; line-height: 1.35; }
+
+/* ---- explorer ---- */
+.explore { padding-top: clamp(80px, 8.5vw, 112px); }
+.explore-head { display: grid; gap: 14px; padding-bottom: 26px; }
+.intro { max-width: 40em; color: var(--muted); font-size: 18px; }
+.filters { position: sticky; top: var(--nav-h); z-index: 30; background: var(--paper); box-shadow: 0 1px 0 var(--line); }
+/* The menus spread out over the bar. When it fills up, the gaps give way before any menu is cut short. */
+.filters-in { display: flex; align-items: center; justify-content: space-between; gap: 2px; padding-block: 10px; }
+.filters select {
+  -webkit-appearance: none; appearance: none; field-sizing: content; min-width: 0; flex: 0 1 auto; max-width: 190px; padding: 8px 24px 8px 0; border: 0; border-radius: 0; font-size: 14.5px; line-height: 1.3; text-overflow: ellipsis; cursor: pointer;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%239293ab' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 8px center / 10px 6px;
+}
+.filters select[data-draw="f_year"] { flex: none; }
+.filters select:hover { color: #fff; }
+.filters select:disabled { color: var(--ink); opacity: 0.4; cursor: default; }
+.filters select.is-set { flex-shrink: 0; text-decoration: underline; text-underline-offset: 5px; }
+.filters option, .filters optgroup { background: var(--paper); color: var(--ink); }
+.clear { padding: 8px 0; font-size: 14.5px; font-weight: 450; line-height: 1.3; white-space: nowrap; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
+.clear:hover { color: #fff; }
+.status { margin-left: 8px; color: var(--muted); font-size: 14.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Every part has the same shape: a title and a note, the choices across from them, then the whole width for the rest. */
+.part { padding-top: clamp(64px, 7vw, 92px); }
+.filters + .part { padding-top: clamp(32px, 4.5vw, 56px); }
+.part-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; align-items: last baseline; gap: 16px 32px; }
+.part-head > div:first-child { flex: 1 1 22em; }
+.part-head .note { margin-top: 6px; max-width: 46em; text-wrap: pretty; }
+.stats { --big: clamp(24px, 2.3vw, 31px); display: flex; flex-wrap: wrap; align-items: start; gap: 14px clamp(20px, 3.4vw, 48px); margin-top: 26px; }
+.stat { display: grid; grid-template-columns: auto 1fr; justify-content: start; align-items: baseline; column-gap: 9px; border-radius: 6px; }
+.stat span { grid-column: 1 / -1; display: inline-flex; align-items: center; font-size: 14px; }
+.stat b { font-weight: 450; font-size: var(--big); line-height: 1.1; letter-spacing: -0.02em; }
+.stat small { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+button.stat:hover span, .stat[aria-pressed="true"] span { text-decoration: underline; text-underline-offset: 4px; }
+.stat .b-none { background: var(--none); }
+.stat-none { align-content: start; }
+.stat-none b { font-size: 20px; line-height: 0; letter-spacing: -0.01em; }
+.stat-none b::before { content: "\200b"; font-size: var(--big); line-height: 1.1; } /* the smaller number stands on the same line as the others */
+.dots { position: relative; margin-top: 26px; min-height: 530px; }
+.dots canvas { display: block; }
+.dots-axis { font-stretch: 86%; }
+.dots-axis.is-across { position: relative; height: 50px; }
+.dots-axis button { position: absolute; font-size: 14px; line-height: 1.25; white-space: nowrap; }
+.dots-axis.is-across button { top: 8px; }
+.dots-axis.is-year button { display: flex; justify-content: center; min-height: 24px; }
+.dots-axis.is-year span { pointer-events: none; } /* a name can be wider than its year, which should not take clicks from the next */
+.dots-axis span { display: block; font-weight: 500; }
+.dots-axis small { display: block; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.dots-axis .is-plain, .trend.is-plain { cursor: default; }
+.dots-axis button:not(.is-plain):hover span, .dots-axis [aria-pressed="true"] span { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
+.dots-axis.is-side { position: absolute; inset: 0 auto 0 0; width: 118px; }
+.dots-axis.is-side button { left: 0; width: 118px; transform: translateY(-50%); line-height: 1.1; }
+.dots-axis.is-side span, .dots-axis.is-side small { display: inline; font-size: 13px; margin-right: 5px; }
+/* These hold their space before they draw, so the page does not jump. */
+.chart { min-height: 440px; margin-top: 26px; }
+/* With nothing to draw, a part closes up around its message. */
+.chart:has(> .empty), .dots:has(> .empty:not([hidden])) { min-height: 0; }
+.dots:has(> .empty:not([hidden])) > :not(.empty), .dots:has(> .empty:not([hidden])) ~ *, .chart:has(> .empty) ~ * { display: none; }
+
+.trend { cursor: pointer; }
+.trend .line { stroke-opacity: 0.38; stroke-width: 2; }
+.trend circle { fill: var(--paper); fill-opacity: 0; }
+.trend .leader { fill: none; stroke: var(--line); }
+.trend .name { fill: var(--ink); font-size: 14px; font-weight: 450; }
+.trend .is-off .line { stroke-opacity: 0.16; }
+.trend .is-off .name { fill: var(--muted); }
+.trend .is-on .line { stroke-opacity: 1; stroke-width: 3; }
+.trend :is(.is-on, .is-point) circle { fill-opacity: 1; stroke-width: 2.5; }
+.trend .is-off circle { stroke-opacity: 0.3; }
+.t-only .line, .t-only :is(.is-on, .is-point) circle { stroke: var(--only); } .t-only .is-on .is-at { fill: var(--only); }
+.t-missing .line, .t-missing :is(.is-on, .is-point) circle { stroke: var(--missing); } .t-missing .is-on .is-at { fill: var(--missing); }
+.t-ink .line, .t-ink :is(.is-on, .is-point) circle { stroke: var(--ink); } .t-ink .is-on .is-at { fill: var(--ink); }
+
+/* ---- tables ---- */
+.table { margin-top: 14px; }
+.table summary { width: fit-content; cursor: pointer; font-size: 14px; font-weight: 450; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.table[open] summary { margin-bottom: 10px; }
+.scroll { overflow: auto; overscroll-behavior: contain auto; box-shadow: inset 0 -1px 0 var(--line); }
+.scroll-mid { max-height: 460px; }
+.data { width: 100%; border-collapse: collapse; font-stretch: 92%; font-size: 14.5px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.data th { position: sticky; top: 0; z-index: 1; padding: 8px 16px 8px 0; background: var(--paper); box-shadow: inset 0 -1px 0 var(--ink); font-weight: 500; text-align: left; vertical-align: bottom; }
+.data td { padding: 8px 16px 8px 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.data .r { text-align: right; }
+.data th:last-child, .data td:last-child { padding-right: 4px; }
+.data .nowrap, .data .r { white-space: nowrap; }
+
+.method { padding-block: 40px clamp(40px, 5vw, 64px); }
+.method summary { width: fit-content; cursor: pointer; font-weight: 450; }
+.method ul { margin-top: 14px; max-width: 46em; }
+.method li { position: relative; padding-left: 18px; color: var(--muted); font-size: 16px; }
+.method li + li, .about li + li { margin-top: 8px; }
+.method li::before, .about li::before { content: ""; position: absolute; left: 0; top: 0.62em; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+/* ---- about ---- */
+.about { padding-block: clamp(40px, 5vw, 64px) 40px; }
+.about-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px clamp(32px, 6vw, 96px); margin-top: clamp(28px, 3.6vw, 44px); }
+.about .h3 { font-size: 20px; margin-bottom: 8px; }
+.about p + .h3 { margin-top: 28px; }
+.about p + ul { margin-top: 8px; }
+.about ul + p { margin-top: 12px; }
+.about p, .about ul { max-width: 36em; }
+.about li { position: relative; padding-left: 18px; }
+.foot { padding-bottom: 40px; font-size: 14.5px; }
+
+.dash-load-error { max-width: var(--max); margin: 16px auto; padding: 12px 18px; background: var(--ink); color: var(--paper); }
+[data-draw-error] { outline: 2px dashed var(--missing); }
+
+/* Too narrow for every filter: the bar slides sideways instead of cutting them short. */
+@media (max-width: 1180px) {
+  .filters-in { justify-content: start; gap: 20px; overflow-x: auto; scrollbar-width: none; }
+  .filters-in::-webkit-scrollbar { display: none; }
+  .filters select, .clear { flex: none; }
+}
+/* Too narrow for all five numbers side by side: the shares come first, and the gray count closes the last row. */
+@media (max-width: 960px) {
+  .stats { display: grid; grid-template-columns: repeat(3, max-content); }
+  .stat-none { order: 1; grid-column: span 2; }
+}
+@media (max-width: 860px) {
+  .about-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dots { min-height: 520px; }
+}
+@media print { .nav, .filters, .choose, .light { display: none; } }

@@ -1,0 +1,5 @@
+/* Pill logos */
+.doses { position: relative; }
+.doses canvas { display: block; position: absolute; inset: 0; }
+.high line { stroke: var(--soft); stroke-dasharray: 2 4; shape-rendering: crispEdges; }
+.high text { fill: var(--soft-ink); font-size: 13px; }

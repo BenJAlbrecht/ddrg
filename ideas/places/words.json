@@ -1,0 +1,14 @@
+{
+  "places": {
+    "title": "Results by state and country",
+    "note": "Places with only a few samples can have extreme percentages. Click a place to filter the page.",
+    "cols": {
+      "place": "Place",
+      "samples": "Samples",
+      "top": "Most often sold as",
+      "only": "Exactly as sold",
+      "missing": "Not as sold",
+      "fentanyl": "Contained fentanyl"
+    }
+  }
+}

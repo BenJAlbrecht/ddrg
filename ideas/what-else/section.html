@@ -1,0 +1,14 @@
+  <section class="wrap part" id="flow">
+    <div class="part-head">
+      <div>
+        <h3 class="h3">{{flow.title}}</h3>
+        <p class="note">{{flow.note}}</p>
+      </div>
+      <div class="tabs" role="group" aria-label="{{flow.title}}" data-tabs="flow">
+        <button type="button" data-tab="instead"><i class="sw b-missing"></i>{{flow.tab_instead}}</button>
+        <button type="button" data-tab="added"><i class="sw b-plus"></i>{{flow.tab_added}}</button>
+      </div>
+    </div>
+    <div class="chart" data-draw="flow" role="figure" aria-label="{{flow.title}}"></div>
+    <details class="table" data-table="flow"><summary>{{table_toggle.show}}</summary></details>
+  </section>

@@ -1,0 +1,13 @@
+/* What else was in the samples? */
+#flow .chart { min-height: 520px; }
+.flow-link { fill: none; stroke-opacity: 0.32; transition: stroke-opacity 0.18s; }
+.flow-link.s-missing { stroke: var(--missing); }
+.flow-link.is-on { stroke-opacity: 0.85; }
+.flow-link.is-off { stroke-opacity: 0.09; }
+.flow-node { fill: var(--ink); shape-rendering: crispEdges; }
+.flow-pad { fill: transparent; }
+.flow text { fill: var(--ink); font-size: 14.5px; font-weight: 450; pointer-events: none; }
+.flow .flow-n { fill: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+.flow [role="button"] { cursor: pointer; }
+.flow [role="button"]:hover .flow-name, .flow .is-picked .flow-name { text-decoration: underline; text-underline-offset: 3px; }
+svg [role="button"]:focus-visible { outline: 2.5px solid var(--ink); outline-offset: 2px; border-radius: 6px; }

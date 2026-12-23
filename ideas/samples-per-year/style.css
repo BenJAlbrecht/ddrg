@@ -1,0 +1,12 @@
+/* Samples per year */
+.h4 { font-weight: 500; font-size: 16px; line-height: 1.25; letter-spacing: -0.01em; }
+.timeline-row { display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); gap: 18px clamp(24px, 3.6vw, 56px); align-items: end; margin-top: 40px; }
+.timeline-row .note { margin-top: 4px; font-size: 14px; }
+.timeline { touch-action: pan-y; }
+.cols rect { shape-rendering: crispEdges; }
+.cols .f-none { fill: var(--none); }
+.cols g { transition: opacity 0.15s; }
+.cols .is-off { opacity: 0.28; }
+.brush .selection { fill: var(--ink); fill-opacity: 0.1; stroke: none; }
+.brush .handle { fill: var(--ink); rx: 3px; width: 6px; }
+@media (max-width: 640px) { .timeline-row { grid-template-columns: minmax(0, 1fr); } }

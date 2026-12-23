@@ -1,0 +1,61 @@
+<section class="explore" id="explore" aria-labelledby="explore-title">
+  <div class="wrap explore-head">
+    <h2 class="h2" id="explore-title">{{explore.title}}</h2>
+    <p class="intro">{{explore.intro}}</p>
+  </div>
+
+  <div class="filters" role="group" aria-label="Filters">
+    <div class="wrap filters-in">
+      <select data-draw="f_category" aria-label="{{filters.drug_label}}"></select>
+      <select data-draw="f_substance" aria-label="{{filters.substance_label}}"></select>
+      <select data-draw="f_region" aria-label="{{filters.region_label}}"></select>
+      <select data-draw="f_place" aria-label="{{filters.place_label}}"></select>
+      <select data-draw="f_year" data-which="from" aria-label="{{filters.year_from_label}}"></select>
+      <select data-draw="f_year" data-which="to" aria-label="{{filters.year_to_label}}"></select>
+      <select data-draw="f_source" aria-label="{{filters.source_label}}"></select>
+      <button type="button" class="clear" data-draw="f_clear" hidden>{{filters.clear}}</button>
+      <span class="status" data-draw="f_status" role="status"></span>
+    </div>
+  </div>
+
+  <section class="wrap part" id="dots">
+    <div class="part-head">
+      <div>
+        <h3 class="h3">{{dots.title}}</h3>
+        <p class="note" data-draw="dots_note">{{dots.note}}</p>
+      </div>
+      <div class="tabs" role="group" aria-label="{{dots.group_label}}" data-tabs="dots">
+        <button type="button" data-tab="drug">{{dots.group_drug}}</button>
+        <button type="button" data-tab="year">{{dots.group_year}}</button>
+        <button type="button" data-tab="region">{{dots.group_region}}</button>
+      </div>
+    </div>
+    <div class="stats" data-draw="stats"></div>
+    <div class="dots" data-draw="dots" role="img" aria-label="{{dots.title}}"></div>
+    <p class="hint">{{dots.hint_tap}}</p>
+    <details class="table" data-table="dots"><summary>{{table_toggle.show}}</summary></details>
+  </section>
+
+  <section class="wrap part" id="trend">
+    <div class="part-head">
+      <div>
+        <h3 class="h3">{{trend.title}}</h3>
+        <p class="note">{{trend.note}}</p>
+      </div>
+      <div class="tabs" role="group" aria-label="{{trend.title}}" data-tabs="trend">
+        <button type="button" data-tab="only"><i class="sw b-only"></i>{{trend.tab_only}}</button>
+        <button type="button" data-tab="missing"><i class="sw b-missing"></i>{{trend.tab_missing}}</button>
+        <button type="button" data-tab="fentanyl"><i class="sw b-ink"></i>{{trend.tab_fentanyl}}</button>
+      </div>
+    </div>
+    <div class="chart" data-draw="trend" role="figure" aria-label="{{trend.title}}"></div>
+    <details class="table" data-table="trend"><summary>{{table_toggle.show}}</summary></details>
+  </section>
+
+  <details class="wrap method" id="method">
+    <summary>{{method.title}}</summary>
+    <ul>
+{{method.items}}
+    </ul>
+  </details>
+</section>

@@ -1,0 +1,4 @@
+__pycache__/
+# The full data stays on this computer. The project and the page only have counts made from it (data/counts.json).
+/data/drugsdata_all.csv
+/data/what_the_cut_reports.csv

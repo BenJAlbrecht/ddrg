@@ -1,0 +1,9 @@
+{
+  "flow": {
+    "title": "What else was in the samples?",
+    "note": "On the left is what samples were sold as. On the right is what else was in them. A sample with several substances counts once for each. Click a name on either side to filter the page.",
+    "tab_instead": "Found instead",
+    "tab_added": "Mixed in",
+    "node_other": "Everything else"
+  }
+}

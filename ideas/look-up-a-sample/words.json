@@ -1,0 +1,23 @@
+{
+  "samples": {
+    "title": "Look up a sample",
+    "search": "Search by name, substance or place",
+    "note": "Click an ID to see the full result where it was first posted. Reno’s IDs open What The Cut’s site, which posts monthly totals instead of single results. Some of StreetCheck’s older IDs open its whole table. Numbers next to a substance are its weight (mg or ug) or, with no unit, its ratio to the others. “Trace” means there was very little of it.",
+    "cols": {
+      "id": "ID",
+      "photo": "Photo",
+      "name": "Name",
+      "sold_as": "Sold as",
+      "result": "Result",
+      "found": "Found",
+      "date": "Published",
+      "location": "Place",
+      "lab": "Tested by",
+      "source": "Source"
+    },
+    "count": "Showing {shown} of {matching}",
+    "more": "Show 200 more",
+    "view_photo": "View photo",
+    "nothing": "Nothing detected"
+  }
+}

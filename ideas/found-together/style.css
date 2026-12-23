@@ -1,0 +1,14 @@
+/* Which substances turn up together? */
+#together .legend { margin-top: 0; }
+#together .chart { min-height: 520px; }
+.network [role="button"] { cursor: pointer; }
+.network .f-none { fill: var(--none); }
+.tie { stroke: var(--soft); stroke-opacity: 0.38; stroke-linecap: round; transition: stroke-opacity 0.18s; }
+.tie.is-on { stroke: var(--ink); stroke-opacity: 0.75; }
+.tie.is-off { stroke-opacity: 0.08; }
+.sub { transition: opacity 0.18s; }
+.sub.is-off { opacity: 0.16; }
+.sub text { fill: var(--ink); font-size: 13px; font-weight: 450; paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+.ring { fill: var(--paper); }
+.is-picked .ring { fill: var(--ink); }
+svg [role="button"]:focus-visible { outline: 2.5px solid var(--ink); outline-offset: 2px; border-radius: 6px; }
