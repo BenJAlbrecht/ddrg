@@ -972,7 +972,7 @@ window.UI = (() => {
   Object.assign(UI, { unfinished, yearName, lastStretch }); // explore.js marks its lines the same way
 
   // ------------------------------------------------------------ a plate of 100 wells
-  // fills: 100 class names. Wells that change flip over in a wave from the top left, or each at its own time.
+  // fills: 100 class names. Wells that change flip over in a wave from the top left: `wave` gives the delay of each.
   function plate(el, fills, wave = (i) => ((i % 10) + Math.floor(i / 10)) * 5) {
     if (!el.__wells) {
       el.__wells = d3.range(100).map(() => { const well = mk('span', 'well'); well.append(mk('i')); return well; });
@@ -993,6 +993,7 @@ window.UI = (() => {
       };
     });
   }
+  const inked = (n) => d3.range(100).map((i) => (i < n ? 'ink' : 'empty')); // the first n are filled
   // How many of 100 had each result, in this order. The one that is also given in words, `said`, keeps its rounded share and
   // the other two fill up the rest, so a picture and the text beside it always give the same number.
   const KINDS = ['only', 'plus', 'missing'];
@@ -1110,7 +1111,7 @@ window.UI = (() => {
     });
     const show = (most) => halves.forEach(({ n, dots, count }) => {
       const lit = Math.min(n, Math.floor(most));
-      plate(dots, d3.range(100).map((i) => (i < lit ? 'ink' : 'empty')), () => 0);
+      plate(dots, inked(lit), () => 0);
       count.textContent = lit;
     });
     if (!ms(1)) { show(100); return; }
@@ -1127,7 +1128,7 @@ window.UI = (() => {
   const byOutcome = (d) => outOf100({ only: d.only_pct, plus: d.plus_pct, missing: d.missing_pct }, 'only').flatMap((n, i) => Array(n).fill(KINDS[i]));
   const RESULTS = Object.fromEntries(KINDS.map((k) => [k, LABEL[k]])); // what is counted under a plate
   const LINES = {
-    opioids: { name: COPY.findings.all_opioids.title, tall: 276, series: [{ key: 'fentanyl_pct', label: 'Fentanyl', cls: 'ink', area: true }, { key: 'xylazine_pct', label: 'Xylazine', cls: 'soft' }], cap: 'plate_opioids', fills: (d) => { const n = Math.round(d.fentanyl_pct); return d3.range(100).map((i) => (i < n ? 'ink' : 'empty')); }, key: { ink: COPY.findings.had_fentanyl } },
+    opioids: { title: COPY.findings.all_opioids.title, tall: 276, series: [{ key: 'fentanyl_pct', label: 'Fentanyl', cls: 'ink', area: true }, { key: 'xylazine_pct', label: 'Xylazine', cls: 'soft' }], cap: 'plate_opioids', fills: (d) => inked(Math.round(d.fentanyl_pct)), key: { ink: COPY.findings.had_fentanyl } },
     mdma: { series: [{ key: 'only_pct', label: LABEL.only, cls: 'only', area: true }], cap: 'plate_mdma', fills: byOutcome, key: RESULTS },
     // One line at a time: `shown` holds the picked substance's share, and glides when the pick changes.
     cocaine: { series: [{ key: 'shown', label: '', cls: 'plus', area: true }], cap: 'plate_cocaine', fills: byOutcome, key: RESULTS, top: 30, step: 10 },
@@ -1167,7 +1168,7 @@ window.UI = (() => {
     const width = el.clientWidth;
     if (!width || el.__w === width) return;
     el.__w = width;
-    const { name = COPY.findings[story].title, series, cap, fills, key, top = 100, step = 50, tall = 330 } = LINES[story];
+    const { title = COPY.findings[story].title, series, cap, fills, key, top = 100, step = 50, tall = 330 } = LINES[story];
     if (story === 'cocaine') {
       cut = cut || Object.keys(rows[0].cuts)[0];
       series[0].label = cut;
@@ -1197,7 +1198,7 @@ window.UI = (() => {
     if (going) ticks.filter((d) => d === last).append('tspan').attr('x', width).attr('dx', 0).attr('dy', 15).text(` ${COPY.findings.so_far_tick}`);
 
     const curve = d3.curveMonotoneX;
-    const line = (value) => { const d = d3.line((d) => x(d.year), (d) => y(value(d))).curve(curve)(rows); return going ? lastStretch(d) : [d]; };
+    const line = (value) => { const path = d3.line((d) => x(d.year), (d) => y(value(d))).curve(curve)(rows); return going ? lastStretch(path) : [path]; };
     const drawLine = (g, cls, key, value) => line(value).forEach((part, i) => g.append('path').attr('class', `line s-${cls}${i ? ' is-so-far' : ''}`).attr('data-key', key).attr('d', part));
     if (story === 'cocaine') { // the other substances, faint, for scale
       const g = svg.append('g').attr('class', 'rest');
@@ -1212,7 +1213,7 @@ window.UI = (() => {
     });
 
     const head = svg.append('g').attr('class', 'playhead').attr('tabindex', 0).attr('role', 'slider')
-      .attr('aria-label', name).attr('aria-valuemin', rows[0].year).attr('aria-valuemax', last.year);
+      .attr('aria-label', title).attr('aria-valuemin', rows[0].year).attr('aria-valuemax', last.year);
     head.append('line').attr('y1', m.t - 8).attr('y2', height - m.b);
     head.append('rect').attr('class', 'grip').attr('x', -9).attr('y', height - m.b - 9).attr('width', 18).attr('height', 18).attr('rx', 9);
     const dots = series.map((s) => {
@@ -1243,17 +1244,18 @@ window.UI = (() => {
     const faint = story === 'cocaine' ? Object.keys(rows[0].cuts).map((c) => trace((d) => d.cuts[c])) : [];
     const heightAt = (high, px) => { const i = Math.floor(px), rest = px - i; return rest && i < ends[1] ? high[i] * (1 - rest) + high[i + 1] * rest : high[i]; };
     // Where a label goes, as a distance from its mark: over the mark, or as close to that as it can be without a line
-    // behind it. A faint line counts for less. `above` is where the label of the line above sits, since the labels keep the order of the lines.
+    // behind it. Faint lines count for less. `above` is where the label of the line above sits, since the labels keep the
+    // order of the lines.
     const place = (px, yy, wide, right, above) => {
       const from = Math.ceil(Math.max(ends[0], right ? px - 13 - wide : px + 7)), to = Math.min(ends[1], right ? px - 7 : px + 13 + wide);
       let best = -10, least = Infinity;
+      const behind = (high, v) => { let n = 0; for (let i = from; i <= to; i += 1) if (high[i] > v - 16 && high[i] < v + 8) n += 1; return n; };
       const tryAt = (dy, away) => {
         const v = yy + dy;
         if (v < Math.max(m.t + 2, above + 17) || v > height - m.b - 5) return;
         let cost = away * 0.35;
-        const behind = (high) => { let n = 0; for (let i = from; i <= to; i += 1) if (high[i] > v - 16 && high[i] < v + 8) n += 1; return n; };
-        traces.forEach((high) => { cost += behind(high); });
-        faint.forEach((high) => { const n = behind(high); cost += n && 4 + n * 0.15; });
+        traces.forEach((high) => { cost += behind(high, v); });
+        faint.forEach((high) => { const n = behind(high, v); cost += n && 4 + n * 0.15; });
         if (cost < least) [best, least] = [dy, cost];
       };
       for (let k = 0; k <= 96; k += 2) { tryAt(-10 - k, k); tryAt(k + 18, k + 16); }
@@ -1338,7 +1340,8 @@ window.UI = (() => {
     if (el.__played || !ms(1)) moveTo(x(last.year));
     else {
       moveTo(x(rows[0].year));
-      once(el, () => { el.__played = true; setTimeout(() => glide(rows.length - 1, 3200, Math.max(0, filled - performance.now())), 40); }); // when both come into view at once, the plates are first
+      const play = () => glide(rows.length - 1, 3200, story === 'opioids' ? Math.max(0, filled - performance.now()) : 0);
+      once(el, () => { el.__played = true; setTimeout(play, 40); }); // a moment later, so the heroin plates get to start first
     }
   });
 
