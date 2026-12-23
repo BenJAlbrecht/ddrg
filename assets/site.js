@@ -1121,7 +1121,7 @@ window.UI = (() => {
       if (!pace) { show(100); return; }
       filled = performance.now() + 100 * pace;
       const clock = d3.timer((t) => { show(t / pace); if (t >= 100 * pace) clock.stop(); });
-    });
+    }, 0.75);
   });
 
   // ------------------------------------------------------------ findings: a line you scrub, and its plate

@@ -249,7 +249,7 @@ button { cursor: pointer; background: none; border: 0; padding: 0; text-align: i
 .area { opacity: 0.12; }
 .dim .line { opacity: 0.22; }
 /* The stretch into the year that isn't over yet. Dots hold less color than a line, so faint ones are a little stronger. */
-.is-so-far { stroke-dasharray: 0 6; }
+.is-so-far { stroke-dasharray: 0.1 6; }
 .dim .is-so-far { opacity: 0.4; }
 .rest .is-so-far { opacity: 0.65; }
 .hit { fill: transparent; }
