@@ -168,7 +168,7 @@
     "title": "How the numbers were calculated",
     "items": [
       "Every number counts samples that people in the US sent in or gave to a testing program.",
-      "Three kinds of samples are left out. DrugsData.org reposted {reposted} results from other services, which mostly post warnings about strong or unexpected drugs. Another {online} samples were bought online, and nobody knows where those came from. The last {elsewhere} are from other countries or an unknown place, too few to say anything about a country.",
+      "Three kinds of samples are left out. DrugsData.org reposted {reposted} results from other services, which mostly post warnings about strong or unexpected drugs. Another {online} samples were bought online, and most of those don’t say where they came from. The last {elsewhere} are from other countries or an unknown place, too few to say anything about a country.",
       "Lines over time skip years with fewer than 100 samples of a drug. With so few, chance alone can move a percentage by 10 points or more.",
       "Street names are matched to drugs (molly to MDMA, bars to Xanax, dope to heroin or fentanyl), and similar drugs are grouped together.",
       "Exactly as sold: the lab found that drug and nothing else. These don’t count as something else: other natural compounds from coca or opium, leftovers from making fentanyl, ketamine or meth, pill fillers, and the acetaminophen in pills like Percocet.",
@@ -184,7 +184,7 @@
       "The state is the one listed for the sample. Regions follow the Census Bureau. Years are when each result was published.",
       "For UNC’s samples, “sold as” is what the sender expected it to be, and the year is when the lab finished testing it. UNC’s names for substances were matched to the ones DrugsData uses.",
       "A sample listed by two sources counts once. Two records are the same sample when the place, the date, what it was sold as, the substances and their amounts all line up, even if the IDs differ.",
-      "StreetCheck’s samples are the ones with a lab result. “Sold as” is what the sample was suspected to be, and the year is when it was collected. Police seizures are left out.",
+      "StreetCheck’s samples are the ones with a lab result. “Sold as” is what the sample was suspected to be, and the year is when it was entered there. Police seizures are left out.",
       "What The Cut posts totals for each month or two, not single results, so its samples here are rebuilt from those totals. Where a report doesn’t say which samples had something extra, the extras are spread evenly.",
       "Labs typically use gas chromatography–mass spectrometry (GC/MS), which separates a mixture and identifies each part."
     ]

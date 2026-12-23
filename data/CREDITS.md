@@ -25,4 +25,4 @@ The page shows counts made from the data below. The data itself isn't part of th
 
 - Run by Brandeis University's Opioid Policy Research Collaborative with the Massachusetts Department of Public Health: https://streetcheck.org
 - 7,546 of the 18,764 samples in its public results table (https://streetcheck.org/Public/Results), copied on December 23, 2026. The page counts 7,359 of those and leaves out 178 bought online and 9 from other countries.
-- Changed from the original: samples already in this file through DrugsData or UNC left out, along with samples that have no lab result and police seizures; substance names matched to DrugsData's; each sample dated the last day of the month it was collected, because the table gives only the month.
+- Changed from the original: samples already in this file through DrugsData or UNC left out, along with samples that have no lab result and police seizures; substance names matched to DrugsData's; each sample dated the last day of the month it was entered, because the table gives only the month.

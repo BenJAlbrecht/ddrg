@@ -352,7 +352,7 @@ dash.calc('site_story', {
     ket.forEach(([year, ys]) => rows.push({ story: 'ketamine', year, ...split(ys), cut_pct: withCut(ys, ketCut.substance) }));
     rows.push({ story: 'ketamine_all', year: ket.length ? ket[0][0] : null, cut: ketCut.substance, contained_pct: share(having(ketAll, 'Ketamine').length, ketAll.length), ...split(ketAll) });
 
-    // Judged on the pill's classified active drug, so one sold as "Xanax / Bromazolam" still needs alprazolam in it.
+    // Judged on the pill's own active drug, so one sold as "Xanax / Bromazolam" still needs alprazolam in it.
     const pill = (drug, active, re) => {
       const t = named.filter((r) => re.test(soldAs(r))).map((r) => (subsOf(r).includes(active) ? r : { ...r, outcome: 'Not what it was sold as' }));
       const { only, plus, missing, claimed } = tally(t);
