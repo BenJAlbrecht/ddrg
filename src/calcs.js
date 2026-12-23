@@ -8,10 +8,14 @@ const DRUGSDATA = 'DrugsData.org';
 //    bought online don't say where they are from. Set ONLY_US to false to count those too.
 const ONLY_US = true;
 const US_REGIONS = { Northeast: 'CT ME MA NH RI VT NJ NY PA', Midwest: 'IL IN MI OH WI IA KS MN MO NE ND SD', South: 'DE FL GA MD NC SC VA DC WV AL KY MS TN AR LA OK TX', West: 'AZ CO ID MT NV NM UT WY AK CA HI OR WA' };
-const isCounted = (r) => (r.source !== DRUGSDATA || r.data_source === 'DrugsData') && (!ONLY_US || r.region in US_REGIONS);
+const isReposted = (r) => r.source === DRUGSDATA && r.data_source !== 'DrugsData';
+const isCounted = (r) => !isReposted(r) && (!ONLY_US || r.region in US_REGIONS);
+const ONLINE = /\bonline\b/i; // in place of a town and state
 // The fewest samples of a drug a year needs to be shown. At 100, chance alone can move a share by about 10 points.
+// copy.json has this 100 in its words too.
 const MIN_YEAR = 100;
-// The day the newest data was copied. The year it falls in isn't over, so the page marks it as unfinished.
+// The day the newest data was copied: change it whenever you add data. The year it falls in isn't over, so the page marks it
+// as unfinished.
 const COPIED = '2026-12-23';
 // Lab notes and pill fillers. They never count as something else in the sample.
 const NEUTRAL = new Set(['Synthesis Byproduct(s)', 'Not Tested', 'Palmitic Acid', 'Stearic Acid']);
@@ -103,7 +107,7 @@ dash.calc('classified', {
     const regionOfCountry = (name) => Object.keys(COUNTRIES).find((r) => COUNTRIES[r].split('|').includes(name));
     const placeOf = (location) => {
       const loc = (location || '').trim();
-      if (/\bonline\b/i.test(loc)) return { place: 'Online', place_name: 'Online', region: 'Online' };
+      if (ONLINE.test(loc)) return { place: 'Online', place_name: 'Online', region: 'Online' };
       const parts = loc.split(',').map((p) => p.trim()).filter(Boolean);
       for (let i = parts.length - 1; i >= 0; i -= 1) {
         let token = ALIASES[parts[i]] || parts[i];
@@ -148,7 +152,7 @@ dash.calc('classified', {
   },
 });
 
-// Filters: one test used by several calculations. Each leaves out the filters its classified chart sets.
+// Filters: one test used by several calculations. Each leaves out the filters its own chart sets.
 dash.calc('filtered', {
   inputs: ['classified'],
   title: 'Samples matching the filters',
@@ -264,7 +268,7 @@ dash.calc('groups', {
 dash.calc('plates', {
   inputs: ['classified'],
   title: 'Outcomes for the 100 bars in the opening',
-  description: 'Every sample that was sold as a specific drug, and each drug group on its classified, split into the three outcomes. Ignores the filters.',
+  description: 'Every sample that was sold as a specific drug, and each drug group on its own, split into the three outcomes. Ignores the filters.',
   fn: (classified) => {
     return [{ category: '', ...tally(classified) }, ...d3.groups(classified, (r) => r.category).map(([category, rs]) => ({ category, ...tally(rs) }))];
   },

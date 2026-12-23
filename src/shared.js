@@ -5,8 +5,6 @@ window.UI = (() => {
   const BRIEF = { 'Not specified': COPY.outcomes.no_claim, 'MDMA / ecstasy': 'MDMA', 'Benzodiazepines / sedatives': 'Sedatives', 'Cocaine / crack': 'Cocaine', 'Ketamine / dissociatives': 'Ketamine' };
   const brief = (c) => BRIEF[c] || c; // short name for charts
   const full = (c) => (c === 'Not specified' ? COPY.outcomes.no_claim : c);
-  const REGIONS = ['Northeast', 'Midwest', 'South', 'West', 'Canada', 'Europe', 'Rest of world', 'Online', 'Unknown'];
-  const regionName = (r) => (['Northeast', 'Midwest', 'South', 'West'].includes(r) ? `US ${r}` : r);
   const KEYS = ['only', 'plus', 'missing', 'none'];
   const LABEL = { ...COPY.outcomes, none: COPY.outcomes.no_claim };
   const num = (v) => (v == null ? '—' : d3.format(',')(Math.round(v)));
@@ -187,5 +185,5 @@ window.UI = (() => {
     io.observe(el);
   };
 
-  return { COPY, CATS, REGIONS, KEYS, LABEL, brief, full, regionName, num, pct, pct1, many, inText, fill, rich, mk, swatch, ms, css, fit, pen, params, toggle, get, ready, message, showTip, hideTip, pinned, pinTip, unpin, hover, closest, sourceName, shares, tabs, table, onResize, hundred, roll, once };
+  return { COPY, CATS, KEYS, LABEL, brief, full, num, pct, pct1, many, inText, fill, rich, mk, swatch, ms, css, fit, pen, params, toggle, get, ready, message, showTip, hideTip, pinned, pinTip, unpin, hover, closest, sourceName, shares, tabs, table, onResize, hundred, roll, once };
 })();

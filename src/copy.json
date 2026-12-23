@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "What’s really in the bag? Drug-checking results, 1996–{last_year}",
+    "title": "What’s really in the bag? Drug-checking results, {first_year}–{last_year}",
     "description": "Labs tested {total} drug samples. See how often cocaine, MDMA, Xanax and other drugs were what they were sold as, and what was in them when they weren’t."
   },
   "nav": {
@@ -114,7 +114,7 @@
   },
   "explore": {
     "title": "Explore all {total} samples",
-    "intro": "Pick a drug, a place or a year, and the charts below change to match. To share what you see, copy the page’s address. This part also counts warnings from other testing services, so its numbers can differ from the ones above."
+    "intro": "Pick a drug, a place or a year, and the charts below change to match. To share what you see, copy the page’s address."
   },
   "filters": {
     "drug_label": "Sold as",
@@ -123,8 +123,8 @@
     "substance_any": "Contains any substance",
     "region_label": "Region",
     "region_any": "Any region",
-    "place_label": "State or country",
-    "place_any": "Any state or country",
+    "place_label": "State",
+    "place_any": "Any state",
     "year_from_label": "From year",
     "year_to_label": "To year",
     "source_label": "Source",
@@ -147,13 +147,14 @@
     "many": "{n} samples",
     "spot": "{drug}, {year}, {place}",
     "spot_contains": "{drug} with {substance}",
-    "place_unknown": "place unknown",
-    "place_online": "online",
     "no_match": "Couldn’t be compared"
   },
   "trend": {
     "title": "How results changed over time",
-    "note": "Each line is a type of drug. Results after 2024 are mostly from Washington, Massachusetts and North Carolina, so a line can also move because the samples came from different places.",
+    "note": "Each line is a type of drug. Years with fewer than 100 samples of that drug aren’t shown.",
+    "note_states": "Results after 2024 are mostly from Washington, Massachusetts and North Carolina, so a line can also move because the samples came from different places.",
+    "note_places": "A line can also move because the samples came from different places.",
+    "no_line": "“{drug}” has no line here, because no year has 100 samples that can be compared.",
     "tab_only": "Exactly as sold",
     "tab_missing": "Not as sold",
     "tab_fentanyl": "Contained fentanyl"
@@ -165,24 +166,25 @@
   "method": {
     "title": "How the numbers were calculated",
     "items": [
+      "Every number counts samples that people in the US sent in or gave to a testing program.",
+      "Three kinds of samples are left out. DrugsData.org reposted {reposted} results from other services, which mostly post warnings about strong or unexpected drugs. Another {online} samples were bought online, and nobody knows where those came from. The last {elsewhere} are from other countries or an unknown place, too few to say anything about a country.",
+      "Lines over time skip years with fewer than 100 samples of a drug. With so few, chance alone can move a percentage by 10 points or more.",
       "Street names are matched to drugs (molly to MDMA, bars to Xanax, dope to heroin or fentanyl), and similar drugs are grouped together.",
       "Exactly as sold: the lab found that drug and nothing else. These don’t count as something else: other natural compounds from coca or opium, leftovers from making fentanyl, ketamine or meth, pill fillers, and the acetaminophen in pills like Percocet.",
       "Mixed: the lab found that drug along with something else, even just caffeine.",
       "Not as sold: the lab didn’t find that drug. A sample sold as two drugs only counts here if neither one was found.",
       "A close relative usually isn’t a match: bromazolam sold as Xanax is “not as sold”. For some rarer drugs, anything from the same family counts, so 2C-B sold as 2C-P is a match.",
-      "Percentages leave out samples that couldn’t be compared: the ones with no drug named, and about 650 sold as rarer drugs this site doesn’t check. The exception is “Contained fentanyl” above the dots, which is a share of every sample.",
+      "Percentages leave out samples that couldn’t be compared: the ones with no drug named, and {unchecked} sold as rarer drugs this site doesn’t check. The exception is “Contained fentanyl” above the dots, which is a share of every sample.",
       "“Contained fentanyl” includes fentanyl’s close relatives (analogs). It doesn’t include samples that only had the chemicals used to make it.",
       "For cocaine, levamisole includes results reported as “tetramisole / levamisole”.",
-      "The 100 bars at the top and the percentages under “What the labs found” count samples people sent to DrugsData, the UNC lab, What The Cut or a program that uses StreetCheck. Results DrugsData reposted from other testing services, such as SaferParty, CheckIt! and DanceSafe, are left out because they’re mostly warnings. The Cocaine, MDMA and Ketamine tabs, and the line on the Heroin tab, also skip years with fewer than 45 samples.",
-      "Everything under “Explore” counts every sample. The one exception is “How results changed over time”. It leaves those services out unless you pick a source, region or place, and it skips years with fewer than 20 samples.",
       "Samples sold as a mix of heroin and fentanyl don’t count as sold as heroin.",
-      "The record on the Fentanyl tab leaves out samples with no drug named. About half of those contained fentanyl, and most of the ones that did came from Massachusetts.",
-      "Pink cocaine is any sample that was called pink cocaine, tusi or tucibi, from any source.",
-      "Places are the US state or country listed for the sample, or “online”. US regions follow the Census Bureau. Years are when each result was published.",
+      "The record on the Fentanyl tab leaves out samples with no drug named. Since 2020, about half of those contained fentanyl, and most of the ones that did came from Massachusetts.",
+      "Pink cocaine is any sample that was called pink cocaine, tusi or tucibi.",
+      "The state is the one listed for the sample. Regions follow the Census Bureau. Years are when each result was published.",
       "For UNC’s samples, “sold as” is what the sender expected it to be, and the year is when the lab finished testing it. UNC’s names for substances were matched to the ones DrugsData uses.",
       "A sample listed by two sources counts once. Two records are the same sample when the place, the date, what it was sold as, the substances and their amounts all line up, even if the IDs differ.",
-      "StreetCheck’s samples are the ones with a lab result. “Sold as” is what the sample was suspected to be, and dates only go down to the month. Police seizures are left out.",
-      "What The Cut posts totals for each month or two, not single results, so its samples here are rebuilt from those totals. Where a report doesn’t say which samples had something extra, the extras are spread evenly. Its dates only go down to the month.",
+      "StreetCheck’s samples are the ones with a lab result. “Sold as” is what the sample was suspected to be, and the year is when it was collected. Police seizures are left out.",
+      "What The Cut posts totals for each month or two, not single results, so its samples here are rebuilt from those totals. Where a report doesn’t say which samples had something extra, the extras are spread evenly.",
       "Labs typically use gas chromatography–mass spectrometry (GC/MS), which separates a mixture and identifies each part."
     ]
   },
@@ -190,14 +192,14 @@
     "title": "About the data",
     "shows": {
       "title": "What it covers",
-      "body": "{total} samples from four sources. The newest are from {unc_to}.",
+      "body": "{total} samples that people in the US sent in, from four sources. The newest are from {unc_to}.",
       "items": [
-        "DrugsData.org: 20,195 samples, from 1996 to August 2024",
-        "UNC lab: {unc} from seven states, since {unc_from}",
+        "UNC lab: {unc} samples from seven states, since {unc_from}",
+        "DrugsData.org: {drugsdata}, from {drugsdata_from} to {drugsdata_to}",
         "StreetCheck: {streetcheck} from testing programs in nine states, since {streetcheck_from}",
         "What The Cut: {reno} from Reno, Nevada, since {reno_from}"
       ],
-      "after": "DrugsData stopped taking samples in April 2024, when the DEA told its lab to stop testing them. About a third of its results came from other testing services, such as SaferParty in Zurich, CheckIt! in Vienna and DanceSafe in the US."
+      "after": "DrugsData stopped taking samples in April 2024, when the DEA told its lab to stop testing them."
     },
     "limits": {
       "title": "What to keep in mind",
@@ -205,7 +207,6 @@
         "“Exactly as sold” doesn’t mean safe, and it says nothing about the dose.",
         "People choose what to send in, often because something seemed off. These samples aren’t a picture of the whole drug supply.",
         "The numbers depend on where testing was available. Since 2020, about two thirds of the opioid samples counted here came from three states: Massachusetts, Washington and North Carolina.",
-        "SaferParty and CheckIt! mostly post warnings, like extra-strong pills, so their results lean toward strong, real MDMA. They only count under “Explore” and in the pink cocaine numbers.",
         "UNC and StreetCheck report even tiny traces of other drugs. Some samples, including some of Reno’s, are just what was left in a used bag, cotton or pipe. Both make a sample look more mixed than what was sold.",
         "Almost no samples from before 2015 say what they were sold as, so the comparisons really start that year.",
         "“Sold as” is what the person who sent the sample said it was. Nobody can check that part.",
@@ -214,13 +215,13 @@
     },
     "source": {
       "title": "Where it comes from",
-      "body": "Most of it comes from <a href=\"https://www.drugsdata.org/\">DrugsData.org</a>, which is run by the Erowid Center. It was copied on December 21, 2026. UNC’s samples come from the <a href=\"https://www.opioiddata.org/\">UNC Street Drug Analysis Lab</a>. North Carolina’s are in the public domain, and the other six states’ are used with the lab’s permission. The StreetCheck samples come from the public results of <a href=\"https://streetcheck.org/Public/Results\">StreetCheck</a>, which is run by Brandeis University, and were copied on December 23, 2026. The Reno samples come from the monthly reports of <a href=\"https://whatthecut.org/\">What The Cut</a>. The code is on <a href=\"https://github.com/BenJAlbrecht/ddrg\">GitHub</a>."
+      "body": "The largest part comes from the <a href=\"https://www.opioiddata.org/\">UNC Street Drug Analysis Lab</a>. North Carolina’s samples are in the public domain, and the other six states’ are used with the lab’s permission. The next largest comes from <a href=\"https://www.drugsdata.org/\">DrugsData.org</a>, which is run by the Erowid Center. It was copied on December 21, 2026. The StreetCheck samples come from the public results of <a href=\"https://streetcheck.org/Public/Results\">StreetCheck</a>, which is run by Brandeis University, and were copied on December 23, 2026. The Reno samples come from the monthly reports of <a href=\"https://whatthecut.org/\">What The Cut</a>. The code is on <a href=\"https://github.com/BenJAlbrecht/ddrg\">GitHub</a>."
     }
   },
   "footer": "This is an independent site. It isn’t affiliated with DrugsData, Erowid, UNC, StreetCheck or What The Cut.",
   "messages": {
     "empty": "No samples match these filters. Clear one to see more.",
-    "too_few": "No year has enough samples to draw this chart. Clear a filter to see more.",
+    "too_few": "No drug has a year with 100 samples here, so there are no lines to draw. Clear a filter to see more.",
     "chart_error": "This chart didn’t load. Reload the page to try again.",
     "load_error": "The data didn’t load ({error}). Check your connection and reload the page."
   }

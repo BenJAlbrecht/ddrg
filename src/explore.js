@@ -1,6 +1,6 @@
 /* The explorer: the menus, and the two charts they work on. */
 (() => {
-  const { COPY, CATS, REGIONS, KEYS, LABEL, brief, full, regionName, num, pct, pct1, many, inText, fill, mk, swatch, ms, css, fit, pen, params, toggle, get, ready, message, showTip, hideTip, hover, closest, sourceName, shares, tabs, table, roll } = UI;
+  const { COPY, CATS, KEYS, LABEL, brief, full, num, pct, pct1, many, inText, fill, mk, swatch, ms, css, fit, pen, params, toggle, get, ready, message, showTip, hideTip, hover, closest, sourceName, shares, tabs, table, roll } = UI;
   const CLAIMED = ['only', 'plus', 'missing'];
   const EMPTY = COPY.messages.empty;
   // A substance is counted by drug and nothing else (see counts.js), so while one is picked the other choices are off.
@@ -29,12 +29,12 @@
     sel.onchange = () => dash.setParams({ substance: sel.value });
   });
   dash.draw('f_region', (sel) => {
-    setOptions(sel, [{ text: COPY.filters.region_any, value: '' }, ...REGIONS.map((r) => ({ text: regionName(r), value: r }))], params().region);
+    setOptions(sel, [{ text: COPY.filters.region_any, value: '' }, ...(get('regions') || []).map((r) => ({ text: r, value: r }))], params().region);
     sel.onchange = () => dash.setParams({ region: sel.value, place: '' });
   });
   dash.draw('f_place', (sel) => {
     const rows = (get('place_list') || []).slice().sort((a, b) => a.place_name.localeCompare(b.place_name));
-    const groups = REGIONS.map((r) => ({ group: regionName(r), items: rows.filter((d) => d.region === r).map((d) => ({ text: d.place_name, value: d.place })) })).filter((g) => g.items.length);
+    const groups = (get('regions') || []).map((r) => ({ group: r, items: rows.filter((d) => d.region === r).map((d) => ({ text: d.place_name, value: d.place })) }));
     setOptions(sel, [{ text: COPY.filters.place_any, value: '' }, ...groups], params().place);
     sel.onchange = () => dash.setParams({ place: sel.value, region: '' });
   });
@@ -120,10 +120,10 @@
   // inside a block dots stack from the bottom by outcome, so the bands compare across blocks. Every dot fills the same
   // whole pixels of the screen (`ratio` per CSS pixel), so all of them look equally sharp.
   const roomFor = (name) => d3.sum(name, (c) => (/[A-Z]/.test(c) ? 10 : 7)); // about how wide a name is
-  const groupName = (mode, key) => (mode === 'drug' ? brief(key) : mode === 'region' ? regionName(key) : String(key));
+  const groupName = (mode, key) => (mode === 'drug' ? brief(key) : String(key));
   function layoutDots(rows, mode, W, H, ratio) {
     const narrow = W < 640;
-    const all = mode === 'drug' ? CATS : mode === 'year' ? d3.range(...(([a, b]) => [a, b + 1])(d3.extent(get('years'), (d) => d.year))) : REGIONS;
+    const all = mode === 'drug' ? CATS : mode === 'year' ? d3.range(...(([a, b]) => [a, b + 1])(d3.extent(get('years'), (d) => d.year))) : get('regions');
     const by = d3.group(rows, (d) => d.key);
     const groups = all.map((key) => ({ key, rows: (by.get(key) || []).sort((a, b) => a.k - b.k || a.i - b.i) })).filter((g) => mode === 'year' || g.rows.length);
     const N = rows.length;
@@ -208,7 +208,6 @@
     return d3.range(st.n).filter((i) => { const n = left.get(st.spots[st.spot[i]].category); if (!n || !n[st.k[i]]) return false; n[st.k[i]] -= 1; return true; })
       .map((i) => ({ i, k: st.k[i], key: st.spots[st.spot[i]].category }));
   };
-  const placeText = (g) => ({ Unknown: COPY.dots.place_unknown, Online: COPY.dots.place_online }[g.place] || g.place_name);
 
   dash.draw('dots', (el) => {
     const all = ready(el, 'groups');
@@ -241,7 +240,7 @@
         if (i == null) { clear(); return false; }
         const s = st.spots[st.spot[i]], substance = alone();
         const t = tally(get('filtered').filter((g) => g.category === s.category && (substance || (g.place === s.place && g.year === s.year))));
-        const title = substance ? fill(COPY.dots.spot_contains, { drug: brief(s.category), substance: inText(substance) }) : fill(COPY.dots.spot, { drug: brief(s.category), year: s.year, place: placeText(s) });
+        const title = substance ? fill(COPY.dots.spot_contains, { drug: brief(s.category), substance: inText(substance) }) : fill(COPY.dots.spot, { drug: brief(s.category), year: s.year, place: s.place_name });
         showTip(ev, title, shares(t), many(t.total));
         mark(i);
         return true;
@@ -383,10 +382,20 @@
     }));
 
     table('dots', [
-      { h: { drug: COPY.dots.group_drug, year: COPY.dots.group_year, region: COPY.dots.group_region }[mode], v: (g) => (mode === 'region' ? regionName(g.key) : full(String(g.key))) },
+      { h: { drug: COPY.dots.group_drug, year: COPY.dots.group_year, region: COPY.dots.group_region }[mode], v: (g) => full(String(g.key)) },
       { h: COPY.dots.samples, v: (g) => num(g.rows.length), r: true },
       ...CLAIMED.map((k) => ({ h: LABEL[k], v: (g) => { const c = d3.sum(g.rows, (d) => d.k < 3); return pct(d3.sum(g.rows, (d) => KEYS[d.k] === k), c); }, r: true })),
     ], groups.filter((g) => g.rows.length));
+  });
+
+  // The note over the lines. A picked drug can have too few samples for one.
+  dash.draw('trend_note', (el) => {
+    const { category, region, place, source } = params(), rows = get('drug_years') || [];
+    const { note, note_states, note_places, no_line } = COPY.trend;
+    const text = [note];
+    if (!place) text.push(region || source ? note_places : note_states);
+    if (category && rows.length && !rows.some((d) => d.category === category)) text.push(fill(no_line, { drug: brief(category) }));
+    el.textContent = text.join(' ');
   });
 
   // ------------------------------------------------------------ trend: one line per drug

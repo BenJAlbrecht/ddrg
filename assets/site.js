@@ -1,7 +1,7 @@
 /* The `dash` runtime: loads the counts, runs calcs, redraws charts, keeps filters in the URL. */
 (function () {
   'use strict';
-  const CONFIG = {"sources": {"counts": "data/counts.json?v=952472724b"}, "defaults": {"region": "", "place": "", "category": "", "substance": "", "year_from": "", "year_to": "", "source": ""}};
+  const CONFIG = {"sources": {"counts": "data/counts.json?v=c07f5ddd8e"}, "defaults": {"region": "", "place": "", "category": "", "substance": "", "year_from": "", "year_to": "", "source": ""}};
   const DEFAULTS = CONFIG.defaults || {};
   const LOADING = Object.freeze({ status: 'loading' });
   const MEMO_LIMIT = 16;
@@ -230,7 +230,7 @@
 })();
 
 /* What the menus ask for, worked out from data/counts.json. That file has no samples in it, only groups of them: the ones sold
-   as the same kind of drug, from one state or country, one year and one source, with how many had each result. */
+   as the same kind of drug, from one state, one year and one source, with how many had each result. */
 const RESULTS = ['only', 'plus', 'missing', 'none'];
 const share = (a, b) => (b ? (a / b) * 100 : null); // rounded once, where it is shown
 // Adds groups up.
@@ -249,12 +249,18 @@ const passes = (p, skip = []) => {
   return (g) => ['source', 'region', 'place', 'category'].every((k) => !on(k) || g[k] === p[k]) && g.year >= from && g.year <= to;
 };
 
+// An old link may ask for something the menus don't have, such as a place the site doesn't count. It opens without that.
 // "Contains" works by itself. What was in a sample is only counted by what it was sold as, never by place or source, so it
-// can't be told what was in any one of them. An old link may name a substance the menu doesn't have; it opens without it.
+// can't be told what was in any one of them.
 dash.rule((p) => {
-  const list = dash.data('substance_list');
-  if (!p.substance || list.status !== 'ok') return p;
-  return list.data.some((d) => d.substance === p.substance) ? { substance: p.substance } : { ...p, substance: '' };
+  const { status, data: c } = dash.data('counts');
+  if (status !== 'ok') return p;
+  const offered = {
+    category: c.drugs, substance: c.substances.map((s) => s.name), region: c.regions, place: c.places.map(([place]) => place), source: c.sources,
+    year_from: c.groups.year, year_to: c.groups.year,
+  };
+  const known = Object.fromEntries(Object.entries(p).map(([k, v]) => [k, k in offered && offered[k].includes(v) ? v : '']));
+  return known.substance ? { substance: known.substance } : known;
 });
 
 dash.calc('groups', {
@@ -300,27 +306,28 @@ dash.calc('headline', {
 dash.calc('drug_years', {
   inputs: ['counts', 'groups'],
   title: 'Outcomes by drug and year',
-  description: 'For each drug group and year with at least 20 samples sold as a specific drug: the shares only as sold, not as sold and with fentanyl. Every menu applies except drug and years. Leaves out the services that mostly post warnings unless a source, region or place is picked.',
+  description: 'For each drug group and year with at least 100 samples sold as a specific drug: the shares only as sold, not as sold and with fentanyl. Every menu applies except drug and years.',
   fn: (counts, groups) => {
     const p = dash.params(), s = picked(counts);
-    const line = ({ category, year, n, ...with_n }) => ({ category, year, n, ...Object.fromEntries(Object.entries(with_n).map(([k, v]) => [k, share(v, n)])) });
+    const line = (category, year, n, only, missing, fentanyl) => ({ category, year, n, only: share(only, n), missing: share(missing, n), fentanyl: share(fentanyl, n) });
     // Counted when the site was built: [drug, year, samples, exactly as sold, not as sold, with fentanyl].
-    const ready_made = (list) => list.map(([drug, year, n, only, missing, fentanyl]) => line({ category: counts.drugs[drug], year, n, only, missing, ...(fentanyl == null ? {} : { fentanyl }) }));
+    const ready_made = (list) => list.map(([drug, ...rest]) => line(counts.drugs[drug], ...rest));
     if (s) return ready_made(s.trend);
     if (!(p.source || p.region || p.place)) return ready_made(counts.trend);
     // "Other" is a handful of unrelated drugs, so a line for it would say nothing.
     const mine = groups.filter((g) => !['Other', 'Not specified'].includes(g.category)).filter(passes(p, ['category', 'year_from', 'year_to']));
     return d3.rollups(mine, tally, (g) => g.category, (g) => g.year)
-      .flatMap(([category, years]) => years.filter(([, t]) => t.claimed >= counts.min_year).map(([year, { claimed: n, only, missing, fentanyl }]) => line({ category, year, n, only, missing, fentanyl })))
+      .flatMap(([category, years]) => years.filter(([, t]) => t.claimed >= counts.min_year).map(([year, t]) => line(category, year, t.claimed, t.only, t.missing, t.fentanyl)))
       .sort((a, b) => d3.ascending(a.category, b.category) || a.year - b.year);
   },
 });
 
 // What each menu offers.
-dash.calc('substance_list', { inputs: ['counts'], title: 'Substances to filter by', description: 'The 120 substances found in the most samples.', fn: (counts) => counts.substances.map((s) => ({ substance: s.name })) });
+dash.calc('substance_list', { inputs: ['counts'], title: 'Substances to filter by', description: 'The substances found in the most samples.', fn: (counts) => counts.substances.map((s) => ({ substance: s.name })) });
 dash.calc('years', { inputs: ['groups'], title: 'Years with results', description: 'For the year menus.', fn: (groups) => [...new Set(groups.map((g) => g.year))].sort((a, b) => a - b).map((year) => ({ year })) });
 dash.calc('sources', { inputs: ['counts'], title: 'Where the samples come from', description: 'For the source menu, the largest first.', fn: (counts) => counts.sources.map((source) => ({ source })) });
-dash.calc('place_list', { inputs: ['counts'], title: 'Places to filter by', description: 'Every US state and country with a result, plus Online and Unknown, with their regions.', fn: (counts) => counts.places.map(([place, place_name, region]) => ({ place, place_name, region })) });
+dash.calc('regions', { inputs: ['counts'], title: 'Regions', description: 'For the region menu, the lists of places and the dots.', fn: (counts) => counts.regions });
+dash.calc('place_list', { inputs: ['counts'], title: 'Places to filter by', description: 'Every state with a result, and its region.', fn: (counts) => counts.places.map(([place, place_name, region]) => ({ place, place_name, region })) });
 
 // Worked out when the site was built (see calcs.js): the 100 bars in the opening, and the findings.
 dash.calc('plates', { inputs: ['counts'], title: 'Outcomes for the 100 bars in the opening', description: 'For all drugs and for each one. Ignores the menus.', fn: (counts) => counts.opening });
@@ -333,8 +340,6 @@ window.UI = (() => {
   const BRIEF = { 'Not specified': COPY.outcomes.no_claim, 'MDMA / ecstasy': 'MDMA', 'Benzodiazepines / sedatives': 'Sedatives', 'Cocaine / crack': 'Cocaine', 'Ketamine / dissociatives': 'Ketamine' };
   const brief = (c) => BRIEF[c] || c; // short name for charts
   const full = (c) => (c === 'Not specified' ? COPY.outcomes.no_claim : c);
-  const REGIONS = ['Northeast', 'Midwest', 'South', 'West', 'Canada', 'Europe', 'Rest of world', 'Online', 'Unknown'];
-  const regionName = (r) => (['Northeast', 'Midwest', 'South', 'West'].includes(r) ? `US ${r}` : r);
   const KEYS = ['only', 'plus', 'missing', 'none'];
   const LABEL = { ...COPY.outcomes, none: COPY.outcomes.no_claim };
   const num = (v) => (v == null ? '—' : d3.format(',')(Math.round(v)));
@@ -515,7 +520,7 @@ window.UI = (() => {
     io.observe(el);
   };
 
-  return { COPY, CATS, REGIONS, KEYS, LABEL, brief, full, regionName, num, pct, pct1, many, inText, fill, rich, mk, swatch, ms, css, fit, pen, params, toggle, get, ready, message, showTip, hideTip, pinned, pinTip, unpin, hover, closest, sourceName, shares, tabs, table, onResize, hundred, roll, once };
+  return { COPY, CATS, KEYS, LABEL, brief, full, num, pct, pct1, many, inText, fill, rich, mk, swatch, ms, css, fit, pen, params, toggle, get, ready, message, showTip, hideTip, pinned, pinTip, unpin, hover, closest, sourceName, shares, tabs, table, onResize, hundred, roll, once };
 })();
 
 /* The opening: 100 samples as a sound wave, lit by a mirror ball. Each bar is one sample, and each beam
@@ -1584,7 +1589,7 @@ window.UI = (() => {
 
 /* The explorer: the menus, and the two charts they work on. */
 (() => {
-  const { COPY, CATS, REGIONS, KEYS, LABEL, brief, full, regionName, num, pct, pct1, many, inText, fill, mk, swatch, ms, css, fit, pen, params, toggle, get, ready, message, showTip, hideTip, hover, closest, sourceName, shares, tabs, table, roll } = UI;
+  const { COPY, CATS, KEYS, LABEL, brief, full, num, pct, pct1, many, inText, fill, mk, swatch, ms, css, fit, pen, params, toggle, get, ready, message, showTip, hideTip, hover, closest, sourceName, shares, tabs, table, roll } = UI;
   const CLAIMED = ['only', 'plus', 'missing'];
   const EMPTY = COPY.messages.empty;
   // A substance is counted by drug and nothing else (see counts.js), so while one is picked the other choices are off.
@@ -1613,12 +1618,12 @@ window.UI = (() => {
     sel.onchange = () => dash.setParams({ substance: sel.value });
   });
   dash.draw('f_region', (sel) => {
-    setOptions(sel, [{ text: COPY.filters.region_any, value: '' }, ...REGIONS.map((r) => ({ text: regionName(r), value: r }))], params().region);
+    setOptions(sel, [{ text: COPY.filters.region_any, value: '' }, ...(get('regions') || []).map((r) => ({ text: r, value: r }))], params().region);
     sel.onchange = () => dash.setParams({ region: sel.value, place: '' });
   });
   dash.draw('f_place', (sel) => {
     const rows = (get('place_list') || []).slice().sort((a, b) => a.place_name.localeCompare(b.place_name));
-    const groups = REGIONS.map((r) => ({ group: regionName(r), items: rows.filter((d) => d.region === r).map((d) => ({ text: d.place_name, value: d.place })) })).filter((g) => g.items.length);
+    const groups = (get('regions') || []).map((r) => ({ group: r, items: rows.filter((d) => d.region === r).map((d) => ({ text: d.place_name, value: d.place })) }));
     setOptions(sel, [{ text: COPY.filters.place_any, value: '' }, ...groups], params().place);
     sel.onchange = () => dash.setParams({ place: sel.value, region: '' });
   });
@@ -1704,10 +1709,10 @@ window.UI = (() => {
   // inside a block dots stack from the bottom by outcome, so the bands compare across blocks. Every dot fills the same
   // whole pixels of the screen (`ratio` per CSS pixel), so all of them look equally sharp.
   const roomFor = (name) => d3.sum(name, (c) => (/[A-Z]/.test(c) ? 10 : 7)); // about how wide a name is
-  const groupName = (mode, key) => (mode === 'drug' ? brief(key) : mode === 'region' ? regionName(key) : String(key));
+  const groupName = (mode, key) => (mode === 'drug' ? brief(key) : String(key));
   function layoutDots(rows, mode, W, H, ratio) {
     const narrow = W < 640;
-    const all = mode === 'drug' ? CATS : mode === 'year' ? d3.range(...(([a, b]) => [a, b + 1])(d3.extent(get('years'), (d) => d.year))) : REGIONS;
+    const all = mode === 'drug' ? CATS : mode === 'year' ? d3.range(...(([a, b]) => [a, b + 1])(d3.extent(get('years'), (d) => d.year))) : get('regions');
     const by = d3.group(rows, (d) => d.key);
     const groups = all.map((key) => ({ key, rows: (by.get(key) || []).sort((a, b) => a.k - b.k || a.i - b.i) })).filter((g) => mode === 'year' || g.rows.length);
     const N = rows.length;
@@ -1792,7 +1797,6 @@ window.UI = (() => {
     return d3.range(st.n).filter((i) => { const n = left.get(st.spots[st.spot[i]].category); if (!n || !n[st.k[i]]) return false; n[st.k[i]] -= 1; return true; })
       .map((i) => ({ i, k: st.k[i], key: st.spots[st.spot[i]].category }));
   };
-  const placeText = (g) => ({ Unknown: COPY.dots.place_unknown, Online: COPY.dots.place_online }[g.place] || g.place_name);
 
   dash.draw('dots', (el) => {
     const all = ready(el, 'groups');
@@ -1825,7 +1829,7 @@ window.UI = (() => {
         if (i == null) { clear(); return false; }
         const s = st.spots[st.spot[i]], substance = alone();
         const t = tally(get('filtered').filter((g) => g.category === s.category && (substance || (g.place === s.place && g.year === s.year))));
-        const title = substance ? fill(COPY.dots.spot_contains, { drug: brief(s.category), substance: inText(substance) }) : fill(COPY.dots.spot, { drug: brief(s.category), year: s.year, place: placeText(s) });
+        const title = substance ? fill(COPY.dots.spot_contains, { drug: brief(s.category), substance: inText(substance) }) : fill(COPY.dots.spot, { drug: brief(s.category), year: s.year, place: s.place_name });
         showTip(ev, title, shares(t), many(t.total));
         mark(i);
         return true;
@@ -1967,10 +1971,20 @@ window.UI = (() => {
     }));
 
     table('dots', [
-      { h: { drug: COPY.dots.group_drug, year: COPY.dots.group_year, region: COPY.dots.group_region }[mode], v: (g) => (mode === 'region' ? regionName(g.key) : full(String(g.key))) },
+      { h: { drug: COPY.dots.group_drug, year: COPY.dots.group_year, region: COPY.dots.group_region }[mode], v: (g) => full(String(g.key)) },
       { h: COPY.dots.samples, v: (g) => num(g.rows.length), r: true },
       ...CLAIMED.map((k) => ({ h: LABEL[k], v: (g) => { const c = d3.sum(g.rows, (d) => d.k < 3); return pct(d3.sum(g.rows, (d) => KEYS[d.k] === k), c); }, r: true })),
     ], groups.filter((g) => g.rows.length));
+  });
+
+  // The note over the lines. A picked drug can have too few samples for one.
+  dash.draw('trend_note', (el) => {
+    const { category, region, place, source } = params(), rows = get('drug_years') || [];
+    const { note, note_states, note_places, no_line } = COPY.trend;
+    const text = [note];
+    if (!place) text.push(region || source ? note_places : note_states);
+    if (category && rows.length && !rows.some((d) => d.category === category)) text.push(fill(no_line, { drug: brief(category) }));
+    el.textContent = text.join(' ');
   });
 
   // ------------------------------------------------------------ trend: one line per drug
