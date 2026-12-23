@@ -85,7 +85,7 @@
     "scrub_hint": "Slide along the line to change the year.",
     "plate_opioids": "Out of every 100 opioid samples in {year}",
     "had_fentanyl": "had fentanyl",
-    "plate_mdma": "Out of every 100 samples sold as MDMA in {year}",
+    "plate_mdma": "Out of every 100 samples sold as MDMA in {year}",
     "pills_hint": "Hover over or tap a pink pill to see what was in it.",
     "pills_caption": "Out of every 100 samples sold as {drug}",
     "pills_other": "Everything else",
@@ -95,14 +95,14 @@
     },
     "cuts_label": "How often each cut turned up since {year}",
     "cuts_hint": "Pick a substance, then slide along the line to change the year.",
-    "plate_cocaine": "Out of every 100 samples sold as cocaine in {year}",
+    "plate_cocaine": "Out of every 100 samples sold as cocaine in {year}",
     "ketamine": {
       "title": "Ketamine was nearly always real",
       "body": "Since {since_year}, <b>{contained_pct}%</b> of samples sold as ketamine did contain ketamine, and <b>{only_pct}%</b> contained nothing else. The most common cut was {cut}. {cut_course}"
     },
     "ketamine_only": "Just ketamine",
     "ketamine_cut": "Cut with {cut}",
-    "plate_ketamine": "Out of every 100 samples sold as ketamine in {year}",
+    "plate_ketamine": "Out of every 100 samples sold as ketamine in {year}",
     "fentanyl": {
       "title": "Fentanyl mostly turned up in opioids",
       "body": "Since {year}, <b>{opioid_pct}%</b> of samples sold as opioids contained fentanyl. So did <b>{cocaine_n}</b> of {cocaine_total} cocaine samples, about 1 in 20, but only <b>{mdma_n}</b> of {mdma_total} MDMA samples. These are just the samples people sent in, so they can’t tell you what’s in your bag."

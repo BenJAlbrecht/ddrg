@@ -164,6 +164,7 @@ button { cursor: pointer; background: none; border: 0; padding: 0; text-align: i
 .finding-line { min-height: 375px; touch-action: pan-y; }
 .finding-plate .plate { max-width: 340px; }
 .finding-heroin .finding-line { min-height: 321px; }
+.finding-heroin .finding-plate figcaption { max-width: none; text-wrap: wrap; }
 /* Two plates to compare: five rows that fill from the left, so the filled part is as wide as its share. The dots come out as
    large as in the plate beside the line, whose shape says it is about something else. */
 .halves .plate { grid-template: repeat(5, auto) / repeat(20, minmax(0, 1fr)); grid-auto-flow: column; }
@@ -201,7 +202,7 @@ button { cursor: pointer; background: none; border: 0; padding: 0; text-align: i
 .pads .hit { cursor: ew-resize; }
 .beat.is-off { opacity: 0.4; }
 .finding-plate figcaption, .pillset figcaption { margin-bottom: 14px; font-size: 14.5px; font-weight: 450; line-height: 1.35; }
-.finding-plate figcaption { min-height: 2.7em; text-wrap: balance; }
+.finding-plate figcaption { min-height: 2.7em; max-width: 17em; text-wrap: balance; } /* always two rows, so nothing moves while the year changes */
 .pillsets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px clamp(24px, 3.6vw, 56px); align-items: end; }
 .pills { display: block; width: 100%; height: auto; overflow: visible; }
 .pill { transition: opacity 0.15s; cursor: default; }
