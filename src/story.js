@@ -2,9 +2,18 @@
 (() => {
   const { COPY, LABEL, brief, num, fill, rich, mk, swatch, ms, css, fit, pen, get, many, showTip, hideTip, pinTip, hover, hundred, once, tabs } = UI;
 
+  // ------------------------------------------------------------ the year that isn't over yet
+  // Wherever a line or a text ends in it, it is called "2026 so far", and the stretch of line that leads to it is dotted.
+  // counts.json says which year it is, and names none once the data covers a whole year.
+  const unfinished = () => (get('counts') || {}).unfinished_year;
+  const yearName = (year) => (year && year === unfinished() ? fill(COPY.findings.so_far, { year }) : String(year));
+  // A drawn line in two parts: up to its next to last point, and the stretch from there to the last one.
+  const lastStretch = (d) => { const cut = Math.max(d.lastIndexOf('C'), d.lastIndexOf('L')); return [d.slice(0, cut), `M${d.slice(0, cut).match(/[^A-Z,]+,[^A-Z,]+$/)[0]}${d.slice(cut)}`]; };
+  Object.assign(UI, { unfinished, yearName, lastStretch }); // explore.js marks its lines the same way
+
   // ------------------------------------------------------------ a plate of 100 wells
-  // fills: 100 class names. Wells that change flip over in a wave from the top left.
-  function plate(el, fills) {
+  // fills: 100 class names. Wells that change flip over in a wave from the top left, or each at its own time.
+  function plate(el, fills, wave = (i) => ((i % 10) + Math.floor(i / 10)) * 5) {
     if (!el.__wells) {
       el.__wells = d3.range(100).map(() => { const well = mk('span', 'well'); well.append(mk('i')); return well; });
       el.replaceChildren(...el.__wells);
@@ -12,11 +21,11 @@
     el.__wells.forEach((well, i) => {
       if (well.dataset.k === fills[i]) return;
       const dot = well.firstChild;
-      const delay = ms(1) ? ((i % 10) + Math.floor(i / 10)) * 5 : 0;
+      const delay = ms(1) ? wave(i) : 0;
       well.dataset.k = fills[i];
       dot.getAnimations().forEach((a) => a.cancel());
       if (!ms(1)) { dot.className = `b-${fills[i]}`; return; }
-      const was = dot.className;
+      const was = dot.className && dot.className !== 'b-empty'; // an empty well has nothing to flip away
       dot.animate([{ transform: 'scale(1)' }, { transform: 'scale(0)' }], { duration: was ? 140 : 0, delay, fill: 'both', easing: 'ease-in' }).onfinish = () => {
         dot.className = `b-${well.dataset.k}`;
         dot.getAnimations().forEach((a) => a.cancel());
@@ -42,9 +51,9 @@
     const r0 = (v) => Math.round(v);
     const find = (test) => rows.filter(test).pop();
     const v = {
-      opioids: () => ({ pct: r0(find((r) => r.story === 'heroin').fentanyl_pct) }),
+      opioids: () => { const h = find((r) => r.story === 'heroin'); return { west_pct: r0(h.west_fentanyl_pct), rest_pct: r0(h.rest_fentanyl_pct) }; },
       pills: () => ({ xanax: r0(find((r) => r.drug === 'Xanax').missing_pct), adderall: r0(find((r) => r.drug === 'Adderall').missing_pct) }),
-      mdma: () => { const d = find((r) => r.story === 'mdma'); return { pct: r0(d.only_pct), year: d.year }; },
+      mdma: () => { const d = find((r) => r.story === 'mdma'); return { pct: r0(d.only_pct), year: yearName(d.year) }; },
       cocaine: () => ({ pct: r0(find((r) => r.story === 'cocaine_all').only_pct) }),
       ketamine: () => ({ pct: r0(find((r) => r.story === 'ketamine_all').only_pct) }),
       fentanyl: () => { const d = find((r) => r.story === 'fentanyl' && r.drug === 'Opioids'); return { opioid_pct: r0((d.fentanyl_n / d.n) * 100) }; },
@@ -66,17 +75,20 @@
       const last = years[years.length - 1];
       const low = d3.least(years.filter((r) => r.year >= peak.year), pct);
       return fill(pct(last) - pct(low) >= 5 ? COPY.findings.fell_then_rose : COPY.findings.fell,
-        { peak_pct: r0(pct(peak)), peak_year: peak.year, low_pct: r0(pct(low)), low_year: low.year, last_pct: r0(pct(last)), last_year: last.year });
+        { peak_pct: r0(pct(peak)), peak_year: peak.year, low_pct: r0(pct(low)), low_year: low.year, last_pct: r0(pct(last)), last_year: yearName(last.year) });
     };
     let v = {};
     if (which === 'opioids') {
       const h = rows.find((r) => r.story === 'heroin');
+      v = { since_year: h.year, rest_n: num(h.rest_n), rest_fentanyl_pct: r0(h.rest_fentanyl_pct), rest_heroin_pct: r0(h.rest_heroin_pct), west_n: num(h.west_n), west_heroin_pct: r0(h.west_heroin_pct), west_fentanyl_pct: r0(h.west_fentanyl_pct) };
+    } else if (which === 'all_opioids') {
       const x = rows.find((r) => r.story === 'xylazine');
-      v = { since_year: h.year, heroin_fentanyl_pct: r0(h.fentanyl_pct), heroin_heroin_pct: r0(h.heroin_pct), west_fentanyl_pct: r0(h.west_fentanyl_pct), west_heroin_pct: r0(h.west_heroin_pct), from_year: x.from_year, from_pct: r0(x.from_pct), to_year: x.to_year, to_pct: r0(x.to_pct), medetomidine_from_pct: r0(x.medetomidine_from_pct), medetomidine_to_pct: r0(x.medetomidine_to_pct) };
+      v = { from_year: x.from_year, from_pct: r0(x.from_pct), to_year: yearName(x.to_year), to_pct: r0(x.to_pct), medetomidine_from_pct: r0(x.medetomidine_from_pct), medetomidine_to_pct: r0(x.medetomidine_to_pct) };
     } else if (which === 'pills') {
       const [x, a] = ['Xanax', 'Adderall'].map((d) => rows.find((r) => r.drug === d));
       const benzo = /azolam|azepam/i.test(x.instead[0].substance) ? ', a similar drug that isn’t an approved medicine' : '';
       v = {
+        xanax_year: x.year, xanax_place: x.top.place, xanax_place_pct: r0(x.top.missing_pct), xanax_others_pct: r0(x.others.missing_pct),
         xanax_missing_pct: r0(x.missing_pct), xanax_n: num(x.n), xanax_top: x.instead[0].substance.toLowerCase() + benzo,
         adderall_missing_pct: r0(a.missing_pct), adderall_n: num(a.n), adderall_top_n: num(a.instead[0].n), adderall_top: a.instead[0].substance.toLowerCase(),
       };
@@ -109,19 +121,39 @@
       v = { n: num(t.n), ketamine_n: count('Ketamine'), mdma_n: count('MDMA'), named_n: count('2C-B'), cocaine_n: count('Cocaine') };
     } else {
       const md = rows.filter((r) => r.story === 'mdma');
-      v = { first_pct: r0(md[0].only_pct), first_year: md[0].year, last_pct: r0(md[md.length - 1].only_pct), last_year: md[md.length - 1].year };
+      v = { first_pct: r0(md[0].only_pct), first_year: md[0].year, last_pct: r0(md[md.length - 1].only_pct), last_year: yearName(md[md.length - 1].year) };
     }
     rich(el, COPY.findings[which].body, v);
   });
 
+  // ------------------------------------------------------------ findings: heroin in the West and in the rest of the US
+  // Both plates fill at one pace, a dot at a time, so the West stops early while the other one goes on. The count under each
+  // keeps up with its dots.
+  let filled = 0; // when both are done. The line below them waits for that before it plays
+  dash.draw('story_heroin', (el) => {
+    const h = (get('site_story') || []).find((r) => r.story === 'heroin');
+    if (!h || el.__drawn) return;
+    el.__drawn = true;
+    const halves = ['west', 'rest'].map((part) => { const box = el.querySelector(`[data-part="${part}"]`); return { n: Math.round(h[`${part}_fentanyl_pct`]), dots: box.querySelector('.plate'), count: box.querySelector('b') }; });
+    const show = (pace) => halves.forEach(({ n, dots, count }) => {
+      plate(dots, d3.range(100).map((i) => (i < n ? 'ink' : 'empty')), (i) => i * pace);
+      if (pace) d3.select(count).transition().duration(n * pace).ease(d3.easeLinear).textTween(() => (t) => Math.round(n * t));
+      else count.textContent = n;
+    });
+    if (!ms(1)) { show(0); return; }
+    halves.forEach(({ dots, count }) => { plate(dots, Array(100).fill('empty')); count.textContent = 0; });
+    once(el, () => { const pace = ms(12); filled = performance.now() + 100 * pace; show(pace); });
+  });
+
   // ------------------------------------------------------------ findings: a line you scrub, and its plate
   const byOutcome = (d) => outcomes({ only: d.only_pct, plus: d.plus_pct, missing: d.missing_pct });
+  const RESULTS = { only: LABEL.only, plus: LABEL.plus, missing: LABEL.missing }; // what is counted under a plate
   const LINES = {
-    opioids: { series: [{ key: 'fentanyl_pct', label: 'Fentanyl', cls: 'ink', area: true }, { key: 'xylazine_pct', label: 'Xylazine', cls: 'soft' }], cap: 'plate_opioids', fills: (d) => { const n = Math.round(d.fentanyl_pct); return d3.range(100).map((i) => (i < n ? 'ink' : 'empty')); } },
-    mdma: { series: [{ key: 'only_pct', label: LABEL.only, cls: 'only', area: true }], cap: 'plate_mdma', fills: byOutcome, key: true },
+    opioids: { name: COPY.findings.all_opioids.title, tall: 276, series: [{ key: 'fentanyl_pct', label: 'Fentanyl', cls: 'ink', area: true }, { key: 'xylazine_pct', label: 'Xylazine', cls: 'soft' }], cap: 'plate_opioids', fills: (d) => { const n = Math.round(d.fentanyl_pct); return d3.range(100).map((i) => (i < n ? 'ink' : 'empty')); }, key: { ink: COPY.findings.had_fentanyl } },
+    mdma: { series: [{ key: 'only_pct', label: LABEL.only, cls: 'only', area: true }], cap: 'plate_mdma', fills: byOutcome, key: RESULTS },
     // One line at a time: `shown` holds the picked substance's share, and glides when the pick changes.
-    cocaine: { series: [{ key: 'shown', label: '', cls: 'plus', area: true }], cap: 'plate_cocaine', fills: byOutcome, key: true, top: 30, step: 10 },
-    ketamine: { series: [{ key: 'only_pct', label: COPY.findings.ketamine_only, cls: 'only', area: true }, { key: 'cut_pct', label: '', cls: 'plus' }], cap: 'plate_ketamine', fills: byOutcome, key: true },
+    cocaine: { series: [{ key: 'shown', label: '', cls: 'plus', area: true }], cap: 'plate_cocaine', fills: byOutcome, key: RESULTS, top: 30, step: 10 },
+    ketamine: { series: [{ key: 'only_pct', label: COPY.findings.ketamine_only, cls: 'only', area: true }, { key: 'cut_pct', label: '', cls: 'plus' }], cap: 'plate_ketamine', fills: byOutcome, key: RESULTS },
   };
 
   // Which substance the cocaine line shows. The buttons carry its share across all the years shown.
@@ -157,7 +189,7 @@
     const width = el.clientWidth;
     if (!width || el.__w === width) return;
     el.__w = width;
-    const { series, cap, fills, key: keyed, top = 100, step = 50 } = LINES[story];
+    const { name = COPY.findings[story].title, series, cap, fills, key, top = 100, step = 50, tall = 330 } = LINES[story];
     if (story === 'cocaine') {
       cut = cut || Object.keys(rows[0].cuts)[0];
       series[0].label = cut;
@@ -167,8 +199,9 @@
       const all = get('site_story').find((r) => r.story === 'ketamine_all');
       series[1].label = fill(COPY.findings.ketamine_cut, { cut: SHORT[all.cut] || all.cut.toLowerCase() });
     }
-    const m = { t: 26, r: 14, b: 30, l: 40 };
-    const height = (window.innerWidth > 640 ? 330 : 250) + m.b;
+    const last = rows[rows.length - 1], going = last.year === unfinished(); // is its last year still going?
+    const m = { t: 26, r: 14, b: going ? 45 : 30, l: 40 };
+    const height = (window.innerWidth > 640 ? tall : 250) + m.b;
     const x = d3.scaleLinear(d3.extent(rows, (d) => d.year), [m.l + 8, width - m.r]);
     const y = d3.scaleLinear([0, top], [height - m.b, m.t]);
     const svg = d3.create('svg').attr('width', width).attr('height', height).attr('class', 'svg');
@@ -182,23 +215,26 @@
     });
     const every = Math.ceil(rows.length / Math.max(2, Math.floor((width - m.l) / 44)));
     const ticks = svg.append('g').attr('class', 'ticks').selectAll('text').data(rows.filter((d, i) => (rows.length - 1 - i) % every === 0)).join('text')
-      .attr('x', (d) => x(d.year)).attr('y', height - m.b + 22).attr('text-anchor', (d) => (d === rows[rows.length - 1] ? 'end' : 'middle')).attr('dx', (d) => (d === rows[rows.length - 1] ? m.r : 0)).text((d) => d.year);
+      .attr('x', (d) => x(d.year)).attr('y', height - m.b + 22).attr('text-anchor', (d) => (d === last ? 'end' : 'middle')).attr('dx', (d) => (d === last ? m.r : 0)).text((d) => d.year);
+    if (going) ticks.filter((d) => d === last).append('tspan').attr('x', width).attr('dx', 0).attr('dy', 15).text(` ${COPY.findings.so_far_tick}`);
 
     const curve = d3.curveMonotoneX;
+    const line = (value) => { const d = d3.line((d) => x(d.year), (d) => y(value(d))).curve(curve)(rows); return going ? lastStretch(d) : [d]; };
+    const drawLine = (g, cls, key, value) => line(value).forEach((part, i) => g.append('path').attr('class', `line s-${cls}${i ? ' is-so-far' : ''}`).attr('data-key', key).attr('d', part));
     if (story === 'cocaine') { // the other substances, faint, for scale
-      svg.append('g').attr('class', 'rest').selectAll('path').data(Object.keys(rows[0].cuts)).join('path')
-        .attr('class', 'line s-soft').attr('d', (c) => d3.line((d) => x(d.year), (d) => y(d.cuts[c])).curve(curve)(rows));
+      const g = svg.append('g').attr('class', 'rest');
+      Object.keys(rows[0].cuts).forEach((c) => drawLine(g, 'soft', c, (d) => d.cuts[c]));
     }
     [false, true].forEach((lit) => { // a faint full line, and the lit part up to the playhead
       const g = svg.append('g').attr('class', lit ? 'lit' : 'dim').attr('clip-path', lit ? `url(#${clip})` : null);
       series.forEach((s) => {
         if (s.area && lit) g.append('path').attr('class', `area f-${s.cls}`).attr('data-key', s.key).attr('d', d3.area((d) => x(d.year), y(0), (d) => y(d[s.key])).curve(curve)(rows));
-        g.append('path').attr('class', `line s-${s.cls}`).attr('data-key', s.key).attr('d', d3.line((d) => x(d.year), (d) => y(d[s.key])).curve(curve)(rows));
+        drawLine(g, s.cls, s.key, (d) => d[s.key]);
       });
     });
 
     const head = svg.append('g').attr('class', 'playhead').attr('tabindex', 0).attr('role', 'slider')
-      .attr('aria-label', COPY.findings[story].title).attr('aria-valuemin', rows[0].year).attr('aria-valuemax', rows[rows.length - 1].year);
+      .attr('aria-label', name).attr('aria-valuemin', rows[0].year).attr('aria-valuemax', last.year);
     head.append('line').attr('y1', m.t - 8).attr('y2', height - m.b);
     head.append('rect').attr('class', 'grip').attr('x', -9).attr('y', height - m.b - 9).attr('width', 18).attr('height', 18).attr('rx', 9);
     const dots = series.map((s) => {
@@ -211,9 +247,9 @@
     const capEl = document.querySelector(`[data-story-cap="${story}"]`);
     const keyEl = document.querySelector(`[data-story-key="${story}"]`);
     let at = -1;
-    const ends = [x(rows[0].year), x(rows[rows.length - 1].year)];
+    const ends = [x(rows[0].year), x(last.year)];
     // How high each line runs at every pixel, so the marks can sit on it and the labels can keep clear of it.
-    const trace = ({ key }) => {
+    const trace = (value) => {
       const high = new Float32Array(width + 2).fill(NaN);
       let px = 0, py = 0;
       const bend = (a, b, c, d, e, f) => { // one piece of the curve. It moves evenly from left to right
@@ -221,13 +257,15 @@
         [px, py] = [e, f];
       };
       const pencil = { moveTo: (a, b) => { [px, py] = [a, b]; }, lineTo: (e, f) => bend(0, py + (f - py) / 3, 0, f - (f - py) / 3, e, f), bezierCurveTo: bend, closePath() {} };
-      d3.line((d) => x(d.year), (d) => y(d[key])).curve(curve).context(pencil)(rows);
+      d3.line((d) => x(d.year), (d) => y(value(d))).curve(curve).context(pencil)(rows);
       return high;
     };
-    let traces = series.map(trace);
+    const traceAll = () => series.map((s) => trace((d) => d[s.key]));
+    let traces = traceAll();
+    const faint = story === 'cocaine' ? Object.keys(rows[0].cuts).map((c) => trace((d) => d.cuts[c])) : [];
     const heightAt = (high, px) => { const i = Math.floor(px), rest = px - i; return rest && i < ends[1] ? high[i] * (1 - rest) + high[i + 1] * rest : high[i]; };
     // Where a label goes, as a distance from its mark: over the mark, or as close to that as it can be without a line
-    // behind it. `above` is where the label of the line above sits, since the labels keep the order of the lines.
+    // behind it. A faint line counts for less. `above` is where the label of the line above sits, since the labels keep the order of the lines.
     const place = (px, yy, wide, right, above) => {
       const from = Math.ceil(Math.max(ends[0], right ? px - 13 - wide : px + 7)), to = Math.min(ends[1], right ? px - 7 : px + 13 + wide);
       let best = -10, least = Infinity;
@@ -235,10 +273,10 @@
         const v = yy + dy;
         if (v < Math.max(m.t + 2, above + 17) || v > height - m.b - 5) return;
         let cost = away * 0.35;
-        traces.forEach((high) => { for (let i = from; i <= to; i += 1) if (high[i] > v - 16 && high[i] < v + 8) cost += 1; });
+        [...traces, ...faint].forEach((high, n) => { for (let i = from; i <= to; i += 1) if (high[i] > v - 16 && high[i] < v + 8) cost += n < traces.length ? 1 : 0.15; });
         if (cost < least) [best, least] = [dy, cost];
       };
-      for (let k = 0; k <= 96; k += 2) { tryAt(-10 - k, k); tryAt(k + 22, k + 16); }
+      for (let k = 0; k <= 96; k += 2) { tryAt(-10 - k, k); tryAt(k + 18, k + 16); }
       return best;
     };
     const widths = new Map(); // of the labels, measured once each
@@ -267,23 +305,21 @@
       if (i !== at) {
         at = i;
         ticks.classed('is-on', (t) => t === d);
-        head.attr('aria-valuenow', d.year).attr('aria-valuetext', `${d.year}: ${series.map((s) => `${s.label} ${Math.round(d[s.key])}%`).join(', ')}, ${num(d.n)} samples`);
-        capEl.textContent = fill(COPY.findings[cap], { year: d.year });
+        head.attr('aria-valuenow', d.year).attr('aria-valuetext', `${yearName(d.year)}: ${series.map((s) => `${s.label} ${Math.round(d[s.key])}%`).join(', ')}, ${num(d.n)} samples`);
+        capEl.textContent = fill(COPY.findings[cap], { year: yearName(d.year) });
         const dots100 = fills(d);
         plate(plateEl, dots100);
-        if (keyed) {
-          keyEl.replaceChildren(...['only', 'plus', 'missing'].map((k) => {
-            const li = mk('li');
-            li.append(swatch(k), mk('b', '', dots100.filter((v) => v === k).length), document.createTextNode(` ${LABEL[k]}`));
-            return li;
-          }));
-        }
+        keyEl.replaceChildren(...Object.keys(key).map((k) => {
+          const li = mk('li');
+          li.append(swatch(k), mk('b', '', dots100.filter((v) => v === k).length), document.createTextNode(` ${key[k]}`));
+          return li;
+        }));
       }
     };
-    const glide = (i, time = 250) => {
+    const glide = (i, time = 250, wait = 0) => {
       const from = el.__px;
       if (!ms(time)) { moveTo(x(rows[i].year)); return; }
-      svg.transition('glide').duration(time).ease(time > 1000 ? d3.easeSinInOut : d3.easeCubicOut).tween('x', () => { const f = d3.interpolateNumber(from, x(rows[i].year)); return (t) => moveTo(f(t)); });
+      svg.transition('glide').delay(wait).duration(time).ease(time > 1000 ? d3.easeSinInOut : d3.easeCubicOut).tween('x', () => { const f = d3.interpolateNumber(from, x(rows[i].year)); return (t) => moveTo(f(t)); });
     };
     const stop = () => svg.interrupt('glide');
     const snap = () => glide(d3.leastIndex(rows, (d) => Math.abs(x(d.year) - el.__px)));
@@ -306,12 +342,12 @@
       const mix = rows.map((d) => d3.interpolateNumber(d.shown, d.cuts[name]));
       series[0].label = name;
       const area = d3.area((d) => x(d.year), y(0), (d) => y(d.shown)).curve(curve);
-      const line = d3.line((d) => x(d.year), (d) => y(d.shown)).curve(curve);
       const at01 = (t) => {
         rows.forEach((d, i) => { d.shown = mix[i](t); });
-        traces = series.map(trace);
+        traces = traceAll();
         svg.selectAll('.area[data-key="shown"]').attr('d', area(rows));
-        svg.selectAll('.line[data-key="shown"]').attr('d', line(rows));
+        const parts = line((d) => d.shown);
+        svg.selectAll('.line[data-key="shown"]').attr('d', function () { return parts[Number(this.classList.contains('is-so-far'))]; });
         moveTo(el.__px);
       };
       svg.interrupt('pick');
@@ -319,10 +355,10 @@
       svg.transition('pick').duration(450).ease(d3.easeCubicInOut).tween('shape', () => at01);
     };
 
-    if (el.__played || !ms(1)) moveTo(x(rows[rows.length - 1].year));
+    if (el.__played || !ms(1)) moveTo(x(last.year));
     else {
       moveTo(x(rows[0].year));
-      once(el, () => { el.__played = true; glide(rows.length - 1, 3200); });
+      once(el, () => { el.__played = true; setTimeout(() => glide(rows.length - 1, 3200, Math.max(0, filled - performance.now())), 40); }); // when both come into view at once, the plates are first
     }
   });
 

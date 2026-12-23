@@ -33,7 +33,7 @@
     "tabs": {
       "opioids": {
         "name": "Heroin",
-        "stat": "{pct}% contained fentanyl"
+        "stat": "{west_pct}% had fentanyl in the West, {rest_pct}% elsewhere"
       },
       "cocaine": {
         "name": "Cocaine",
@@ -60,21 +60,31 @@
         "stat": "Only {cocaine_n} of {n} had cocaine"
       }
     },
-    "scope": "This counts samples people sent to DrugsData.org or to a testing program in the US. Results DrugsData.org reposted from other testing services, mostly in Switzerland and Austria, are left out, because they’re mainly warnings about strong or unexpected drugs.",
+    "scope": "These are samples people in the US sent in to be tested.",
+    "so_far": "{year} so far",
+    "so_far_tick": "so far",
     "opioids": {
       "title": "Outside the western US, most “heroin” had fentanyl in it",
-      "body": "Since {since_year}, <b>{heroin_fentanyl_pct}%</b> of samples sold as heroin contained fentanyl, and only <b>{heroin_heroin_pct}%</b> contained any heroin. The western US was different: there, <b>{west_heroin_pct}%</b> contained heroin and <b>{west_fentanyl_pct}%</b> contained fentanyl. Xylazine, an animal sedative, fell from <b>{from_pct}%</b> of all opioid samples in {from_year} to <b>{to_pct}%</b> in {to_year}, but another one moved in. Medetomidine went from <b>{medetomidine_from_pct}%</b> to <b>{medetomidine_to_pct}%</b>."
+      "body": "Of {rest_n} samples sold as heroin outside the western US since {since_year}, <b>{rest_fentanyl_pct}%</b> contained fentanyl, and only <b>{rest_heroin_pct}%</b> contained any heroin. The western US was different: of {west_n} samples there, <b>{west_heroin_pct}%</b> contained heroin and <b>{west_fentanyl_pct}%</b> contained fentanyl.",
+      "plates": "Out of every 100 samples sold as heroin",
+      "west": "had fentanyl in the West",
+      "rest": "had fentanyl in the rest of the US"
+    },
+    "all_opioids": {
+      "title": "All opioids, most of them sold as fentanyl",
+      "body": "Xylazine, an animal sedative, fell from <b>{from_pct}%</b> of all opioid samples in {from_year} to <b>{to_pct}%</b> in {to_year}, but another one moved in. Medetomidine went from <b>{medetomidine_from_pct}%</b> to <b>{medetomidine_to_pct}%</b>."
     },
     "pills": {
       "title": "Most “Xanax” and “Adderall” was fake",
-      "body": "Of {xanax_n} samples sold as Xanax since 2014, <b>{xanax_missing_pct}%</b> had no alprazolam, the drug in real Xanax. The most common stand-in was {xanax_top}. Of {adderall_n} sold as Adderall, <b>{adderall_missing_pct}%</b> had no amphetamine, the drug in real Adderall, and <b>{adderall_top_n}</b> had {adderall_top} instead."
+      "body": "Of {xanax_n} samples sold as Xanax since {xanax_year}, <b>{xanax_missing_pct}%</b> had no alprazolam, the drug in real Xanax. About half came from {xanax_place}, and <b>{xanax_place_pct}%</b> of those were fake. From the other states, it was <b>{xanax_others_pct}%</b>. The most common stand-in was {xanax_top}. Of {adderall_n} sold as Adderall, <b>{adderall_missing_pct}%</b> had no amphetamine, the drug in real Adderall, and <b>{adderall_top_n}</b> had {adderall_top} instead."
     },
     "mdma": {
       "title": "Ecstasy is increasingly just MDMA",
-      "body": "In {first_year}, <b>{first_pct}%</b> of samples sold as MDMA or ecstasy contained MDMA and nothing else. By {last_year}, it was <b>{last_pct}%</b>."
+      "body": "In {first_year}, <b>{first_pct}%</b> of samples sold as MDMA or ecstasy contained MDMA and nothing else. In {last_year}, <b>{last_pct}%</b> did."
     },
     "scrub_hint": "Slide along the line to change the year.",
-    "plate_opioids": "This chart counts all opioids. Out of every 100 samples in {year}, the filled dots had fentanyl.",
+    "plate_opioids": "Out of every 100 opioid samples in {year}",
+    "had_fentanyl": "had fentanyl",
     "plate_mdma": "Out of every 100 samples sold as MDMA in {year}",
     "pills_hint": "Hover over or tap a pink pill to see what was in it.",
     "pills_caption": "Out of every 100 samples sold as {drug}",

@@ -306,9 +306,10 @@ dash.calc('site_story', {
     years(opioids).forEach(([year, ys]) => rows.push({ story: 'opioids', year, n: ys.length, fentanyl_pct: share(laced(ys).length, ys.length), xylazine_pct: share(having(ys, 'Xylazine').length, ys.length), medetomidine_pct: share(having(ys, 'Medetomidine').length, ys.length) }));
     years(named.filter((r) => r.category === 'MDMA / ecstasy')).forEach(([year, ys]) => rows.push({ story: 'mdma', year, ...split(ys) }));
 
-    // Xylazine, from its worst year to the latest one.
+    // Xylazine, from the last year it was as common as it ever got, give or take 2 points, to the latest one.
     const byYear = rows.filter((r) => r.story === 'opioids');
-    const worst = d3.greatest(byYear, (r) => r.xylazine_pct);
+    const most = d3.max(byYear, (r) => r.xylazine_pct);
+    const worst = byYear.filter((r) => r.xylazine_pct >= most - 2).pop();
     const latest = byYear[byYear.length - 1];
     rows.push({ story: 'xylazine', from_year: worst.year, from_pct: worst.xylazine_pct, to_year: latest.year, to_pct: latest.xylazine_pct, medetomidine_from_pct: worst.medetomidine_pct, medetomidine_to_pct: latest.medetomidine_pct });
 
@@ -362,7 +363,7 @@ dash.calc('site_story', {
       const fake = (rs) => { const { claimed: n, missing: m } = tally(rs); return { n, missing_pct: share(m, n) }; };
       return {
         top: { place: top, ...fake(claims.filter((r) => r.place_name === top)) }, others: fake(claims.filter((r) => r.place_name !== top)),
-        story: 'pills', drug, n: claimed, only_n: only, plus_n: plus, missing_n: missing,
+        story: 'pills', drug, year: d3.min(claims, (r) => r.year), n: claimed, only_n: only, plus_n: plus, missing_n: missing,
         only_pct: share(only, claimed), plus_pct: share(plus, claimed), missing_pct: share(missing, claimed),
         instead: counts.slice(0, 3).map(([substance, n]) => ({ substance, n })),
         standins: standins.map(([substance, n]) => ({ substance, n })), others_n: missing - d3.sum(standins, (s) => s[1]),
