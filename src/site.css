@@ -122,21 +122,25 @@ button { cursor: pointer; background: none; border: 0; padding: 0; text-align: i
 
 /* ---- findings ---- */
 .findings { padding-top: clamp(48px, 6vw, 80px); }
+.findings .note { margin-top: 10px; text-wrap: balance; }
 .finding { display: grid; grid-template-columns: minmax(0, 3.7fr) minmax(0, 4.5fr) minmax(0, 3.3fr); gap: 28px clamp(24px, 3.6vw, 56px); align-items: center; margin-top: clamp(56px, 7vw, 96px); }
 /* The drugs: a list with a line for each, like the tracks on a record. A wide screen has room for all seven side by side. */
-.finding-tabs { display: grid; gap: 1px; margin-top: clamp(22px, 4vw, 52px); }
+.finding-tabs { display: grid; gap: 1px; margin-top: clamp(20px, 2.8vw, 38px); }
 .finding-tabs button { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 7px 0; color: var(--muted); transition: color 0.15s; }
 .finding-tabs b { font-weight: 450; font-size: 19px; line-height: 1.15; letter-spacing: -0.01em; white-space: nowrap; text-underline-offset: 7px; text-decoration-thickness: 1px; }
-.finding-tabs span { min-height: 1.4em; font-size: 13.5px; line-height: 1.4; }
+.finding-tabs span { min-height: 1.4em; font-size: 13.5px; line-height: 1.4; text-align: right; text-wrap: balance; }
 @media (min-width: 480px) {
   .finding-tabs { justify-items: start; }
   .finding-tabs b { min-width: 9.6em; }
+  .finding-tabs span { text-align: left; }
 }
 @media (min-width: 1020px) {
-  .finding-tabs { grid-template-columns: repeat(7, auto); justify-content: space-between; column-gap: 20px; }
+  .finding-tabs { grid-template-columns: repeat(7, auto); justify-content: space-between; column-gap: 14px; }
   .finding-tabs button { flex-direction: column; justify-content: start; gap: 7px; padding: 0; }
   .finding-tabs b { min-width: 0; }
-  .finding-tabs span { max-width: 8em; text-wrap: balance; }
+  .finding-tabs span { max-width: 7em; }
+  .finding-tabs :is([data-story="opioids"], [data-story="mdma"]) { max-width: 14em; text-wrap: wrap; } /* these two say more */
+  .finding-tabs [data-story="mdma"] { max-width: 10em; }
 }
 .finding-tabs button:hover, .finding-tabs [aria-pressed="true"] { color: var(--ink); }
 .finding-tabs [aria-pressed="true"] b { text-decoration: underline; }
@@ -144,22 +148,31 @@ button { cursor: pointer; background: none; border: 0; padding: 0; text-align: i
 .finding-panels .finding { align-items: start; margin-top: clamp(32px, 4vw, 52px); }
 @media (min-width: 1041px) {
   .finding-panels { min-height: 560px; } /* as tall as the tallest, so nothing below jumps when the tab changes */
-  .finding-panels .finding { grid-template-rows: auto 1fr; }
-  .finding-text { grid-area: 1 / 1; }
-  .finding .scope { grid-area: 2 / 1; }
-  .finding-chart, .pillsets { grid-area: 1 / 2 / span 2; }
-  .finding-plate { grid-area: 1 / 3 / span 2; }
+  /* Heroin has its own two plates above the line and the plate for all opioids. The text runs beside both. */
+  .finding-panels .finding-heroin { grid-template: auto 1fr / minmax(0, 3.7fr) minmax(0, 5.85fr) minmax(0, 1.95fr); row-gap: 44px; }
+  .finding-heroin .finding-text { grid-row: span 2; }
+  .finding-heroin .halves { grid-column: span 2; }
 }
 .finding-chart { min-width: 0; }
-.cuts-label { margin-bottom: 10px; font-size: 14.5px; font-weight: 450; line-height: 1.35; }
+.chart-label { margin-bottom: 10px; font-size: 14.5px; font-weight: 450; line-height: 1.35; }
 .cuts { margin-bottom: 14px; }
 .cuts b { margin-right: 4px; font-weight: 550; }
 .rest .line { stroke-width: 1.5; opacity: 0.4; }
 .finding-pills, .finding-wide { grid-template-columns: minmax(0, 3.7fr) minmax(0, 8.28fr); } /* so every tab's picture starts at the same place */
 .finding-text p { margin-top: 14px; max-width: 33em; font-size: 15.5px; }
 .finding-text b { font-weight: 550; }
-.finding-line { min-height: 360px; touch-action: pan-y; }
+.finding-line { min-height: 375px; touch-action: pan-y; }
 .finding-plate .plate { max-width: 340px; }
+.finding-heroin .finding-line { min-height: 321px; }
+.finding-heroin .finding-plate figcaption { max-width: none; text-wrap: wrap; }
+/* Two plates to compare: five rows that fill from the left, so the filled part is as wide as its share. The dots come out as
+   large as in the plate beside the line, whose shape says it is about something else. */
+.halves .plate { grid-template: repeat(5, auto) / repeat(20, minmax(0, 1fr)); grid-auto-flow: column; }
+.halves .plate:empty { aspect-ratio: 4.16; }
+.halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px clamp(24px, 3.6vw, 56px); }
+.halves figcaption { grid-column: 1 / -1; font-size: 14.5px; font-weight: 450; line-height: 1.35; }
+.halves p { margin-top: 10px; font-size: 14.5px; line-height: 1.35; }
+.halves b { margin-right: 3px; font-weight: 350; font-size: 27px; line-height: 1.1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 /* Cocaine is shown as 100 zip bags, ketamine as 100 vials. */
 .finding-plate .is-bags { gap: 9px 6px; }
 .finding-plate .is-vials { gap: 7px 8px; }
@@ -188,10 +201,8 @@ button { cursor: pointer; background: none; border: 0; padding: 0; text-align: i
 .pads { touch-action: pan-y; }
 .pads .hit { cursor: ew-resize; }
 .beat.is-off { opacity: 0.4; }
-/* Which samples were counted: under the text on a wide screen, last on a narrow one. */
-.scope { max-width: 36em; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
 .finding-plate figcaption, .pillset figcaption { margin-bottom: 14px; font-size: 14.5px; font-weight: 450; line-height: 1.35; }
-.finding-plate figcaption { min-height: 2.7em; text-wrap: balance; }
+.finding-plate figcaption { min-height: 2.7em; max-width: 17em; text-wrap: balance; } /* always two rows, so nothing moves while the year changes */
 .pillsets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px clamp(24px, 3.6vw, 56px); align-items: end; }
 .pills { display: block; width: 100%; height: auto; overflow: visible; }
 .pill { transition: opacity 0.15s; cursor: default; }
@@ -204,16 +215,27 @@ button { cursor: pointer; background: none; border: 0; padding: 0; text-align: i
 .chips li { display: inline-flex; align-items: baseline; gap: 6px; padding: 4px 0; color: var(--muted); font-size: 14px; line-height: 1.4; cursor: default; }
 @media (max-width: 1040px) {
   .finding { grid-template-columns: minmax(0, 1fr) minmax(0, 0.66fr); }
-  .finding-text, .scope { grid-column: 1 / -1; }
+  .finding-text, .halves { grid-column: 1 / -1; }
+  /* The part about all opioids goes with its line, after the two plates. */
+  .finding-heroin .finding-text { display: contents; }
+  .finding-heroin .finding-text > * { grid-column: 1 / -1; }
+  .finding-heroin > *, .finding-heroin .finding-text > :last-child { order: 1; }
+  .finding-heroin .halves { order: 0; }
+  .finding-heroin { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); }
   .finding-pills, .finding-wide { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
   .finding, .pillsets { grid-template-columns: minmax(0, 1fr); }
   .finding-plate figcaption { min-height: 0; }
-  .finding-line { min-height: 280px; }
+  .finding-panels .finding-line { min-height: 295px; }
   /* Small enough to see the line and the plate at once. */
   .finding-plate .plate { max-width: 320px; }
   .finding-plate :is(.is-bags, .is-vials) { max-width: 280px; }
+  /* Here it is the other way around: ten rows of ten side by side, and five rows as wide as the line above them. */
+  .halves .plate { grid-template: none / repeat(10, minmax(0, 1fr)); grid-auto-flow: row; }
+  .halves .plate:empty { aspect-ratio: 1; }
+  .finding-heroin .finding-plate .plate { max-width: none; grid-template: repeat(5, auto) / repeat(20, minmax(0, 1fr)); grid-auto-flow: column; }
+  .finding-heroin .finding-plate .plate:empty { aspect-ratio: 4.16; }
 }
 
 /* ---- charts, shared ---- */
@@ -222,9 +244,14 @@ button { cursor: pointer; background: none; border: 0; padding: 0; text-align: i
 .grid line { stroke: var(--line); }
 .grid text, .ticks text { fill: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .ticks .is-on { fill: var(--ink); font-weight: 700; }
+.ticks tspan { font-weight: 400; }
 .line { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .area { opacity: 0.12; }
 .dim .line { opacity: 0.22; }
+/* The stretch into the year that isn't over yet. Dots hold less color than a line, so faint ones are a little stronger. */
+.is-so-far { stroke-dasharray: 0.1 6; }
+.dim .is-so-far { opacity: 0.4; }
+.rest .is-so-far { opacity: 0.65; }
 .hit { fill: transparent; }
 .finding-line .hit { cursor: ew-resize; }
 .playhead { pointer-events: none; }
@@ -292,7 +319,7 @@ button.stat:hover span, .stat[aria-pressed="true"] span { text-decoration: under
 .dots-axis.is-year span { pointer-events: none; } /* a name can be wider than its year, which should not take clicks from the next */
 .dots-axis span { display: block; font-weight: 500; }
 .dots-axis small { display: block; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
-.dots-axis .is-plain, .trend.is-plain { cursor: default; }
+.dots-axis .is-plain { cursor: default; }
 .dots-axis button:not(.is-plain):hover span, .dots-axis [aria-pressed="true"] span { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
 .dots-axis.is-side { position: absolute; inset: 0 auto 0 0; width: 118px; }
 .dots-axis.is-side button { left: 0; width: 118px; transform: translateY(-50%); line-height: 1.1; }
@@ -305,10 +332,12 @@ button.stat:hover span, .stat[aria-pressed="true"] span { text-decoration: under
 
 .trend { cursor: pointer; }
 .trend .line { stroke-opacity: 0.38; stroke-width: 2; }
+.trend .is-so-far { stroke-opacity: 0.65; }
 .trend circle { fill: var(--paper); fill-opacity: 0; }
 .trend .leader { fill: none; stroke: var(--line); }
 .trend .name { fill: var(--ink); font-size: 14px; font-weight: 450; }
 .trend .is-off .line { stroke-opacity: 0.16; }
+.trend .is-off .is-so-far { stroke-opacity: 0.28; }
 .trend .is-off .name { fill: var(--muted); }
 .trend .is-on .line { stroke-opacity: 1; stroke-width: 3; }
 .trend :is(.is-on, .is-point) circle { fill-opacity: 1; stroke-width: 2.5; }

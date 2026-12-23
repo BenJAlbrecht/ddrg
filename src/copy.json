@@ -33,7 +33,7 @@
     "tabs": {
       "opioids": {
         "name": "Heroin",
-        "stat": "{pct}% contained fentanyl"
+        "stat": "{west_pct}% had fentanyl in the West, {rest_pct}% elsewhere"
       },
       "cocaine": {
         "name": "Cocaine",
@@ -60,22 +60,32 @@
         "stat": "Only {cocaine_n} of {n} had cocaine"
       }
     },
-    "scope": "This counts samples people sent to DrugsData.org or to a testing program in the US. Results DrugsData.org reposted from other testing services, mostly in Switzerland and Austria, are left out, because they’re mainly warnings about strong or unexpected drugs.",
+    "scope": "These are samples people in the US sent in to be tested.",
+    "so_far": "{year} so far",
+    "so_far_tick": "so far",
     "opioids": {
       "title": "Outside the western US, most “heroin” had fentanyl in it",
-      "body": "Since {since_year}, <b>{heroin_fentanyl_pct}%</b> of samples sold as heroin contained fentanyl, and only <b>{heroin_heroin_pct}%</b> contained any heroin. The western US was different: there, <b>{west_heroin_pct}%</b> contained heroin and <b>{west_fentanyl_pct}%</b> contained fentanyl. Xylazine, an animal sedative, fell from <b>{from_pct}%</b> of all opioid samples in {from_year} to <b>{to_pct}%</b> in {to_year}, but another one moved in. Medetomidine went from <b>{medetomidine_from_pct}%</b> to <b>{medetomidine_to_pct}%</b>."
+      "body": "Of {rest_n} samples sold as heroin outside the western US since {since_year}, <b>{rest_fentanyl_pct}%</b> contained fentanyl, and only <b>{rest_heroin_pct}%</b> contained any heroin. The western US was different: of {west_n} samples there, <b>{west_heroin_pct}%</b> contained heroin and <b>{west_fentanyl_pct}%</b> contained fentanyl.",
+      "plates": "Out of every 100 samples sold as heroin",
+      "west": "had fentanyl in the West",
+      "rest": "had fentanyl in the rest of the US"
+    },
+    "all_opioids": {
+      "title": "All opioids, most of them sold as fentanyl",
+      "body": "Xylazine, an animal sedative, fell from <b>{from_pct}%</b> of all opioid samples in {from_year} to <b>{to_pct}%</b> in {to_year}, but another one moved in. Medetomidine went from <b>{medetomidine_from_pct}%</b> to <b>{medetomidine_to_pct}%</b>."
     },
     "pills": {
       "title": "Most “Xanax” and “Adderall” was fake",
-      "body": "Of {xanax_n} samples sold as Xanax since 2014, <b>{xanax_missing_pct}%</b> had no alprazolam, the drug in real Xanax. The most common stand-in was {xanax_top}. Of {adderall_n} sold as Adderall, <b>{adderall_missing_pct}%</b> had no amphetamine, the drug in real Adderall, and <b>{adderall_top_n}</b> had {adderall_top} instead."
+      "body": "Of {xanax_n} samples sold as Xanax since {xanax_year}, <b>{xanax_missing_pct}%</b> had no alprazolam, the drug in real Xanax. About half came from {xanax_place}, and <b>{xanax_place_pct}%</b> of those were fake. From the other states, it was <b>{xanax_others_pct}%</b>. The most common stand-in was {xanax_top}. Of {adderall_n} sold as Adderall, <b>{adderall_missing_pct}%</b> had no amphetamine, the drug in real Adderall, and <b>{adderall_top_n}</b> had {adderall_top} instead."
     },
     "mdma": {
       "title": "Ecstasy is increasingly just MDMA",
-      "body": "In {first_year}, <b>{first_pct}%</b> of samples sold as MDMA or ecstasy contained MDMA and nothing else. By {last_year}, it was <b>{last_pct}%</b>."
+      "body": "In {first_year}, <b>{first_pct}%</b> of samples sold as MDMA or ecstasy contained MDMA and nothing else. In {last_year}, <b>{last_pct}%</b> did."
     },
     "scrub_hint": "Slide along the line to change the year.",
-    "plate_opioids": "This chart counts all opioids. Out of every 100 samples in {year}, the filled dots had fentanyl.",
-    "plate_mdma": "Out of every 100 samples sold as MDMA in {year}",
+    "plate_opioids": "Out of every 100 opioid samples in {year}",
+    "had_fentanyl": "had fentanyl",
+    "plate_mdma": "Out of every 100 samples sold as MDMA in {year}",
     "pills_hint": "Hover over or tap a pink pill to see what was in it.",
     "pills_caption": "Out of every 100 samples sold as {drug}",
     "pills_other": "Everything else",
@@ -85,14 +95,14 @@
     },
     "cuts_label": "How often each cut turned up since {year}",
     "cuts_hint": "Pick a substance, then slide along the line to change the year.",
-    "plate_cocaine": "Out of every 100 samples sold as cocaine in {year}",
+    "plate_cocaine": "Out of every 100 samples sold as cocaine in {year}",
     "ketamine": {
       "title": "Ketamine was nearly always real",
       "body": "Since {since_year}, <b>{contained_pct}%</b> of samples sold as ketamine did contain ketamine, and <b>{only_pct}%</b> contained nothing else. The most common cut was {cut}. {cut_course}"
     },
     "ketamine_only": "Just ketamine",
     "ketamine_cut": "Cut with {cut}",
-    "plate_ketamine": "Out of every 100 samples sold as ketamine in {year}",
+    "plate_ketamine": "Out of every 100 samples sold as ketamine in {year}",
     "fentanyl": {
       "title": "Fentanyl mostly turned up in opioids",
       "body": "Since {year}, <b>{opioid_pct}%</b> of samples sold as opioids contained fentanyl. So did <b>{cocaine_n}</b> of {cocaine_total} cocaine samples, about 1 in 20, but only <b>{mdma_n}</b> of {mdma_total} MDMA samples. These are just the samples people sent in, so they can’t tell you what’s in your bag."
@@ -100,7 +110,7 @@
     "records_hint": "Each dot is a sample, and the white ones contained fentanyl. Hover over or tap a slice to light it up.",
     "count_of": "{n} of {total}",
     "tusi": {
-      "title": "“Pink cocaine” rarely had cocaine in it",
+      "title": "Most “pink cocaine” had no cocaine in it",
       "body": "Pink cocaine, also called tusi, is a pink powder that’s often sold as 2C⁠-⁠B, a psychedelic. Of {n} samples, only <b>{cocaine_n}</b> had any cocaine and <b>{named_n}</b> had any 2C⁠-⁠B. Nearly all had ketamine (<b>{ketamine_n}</b>), and most had MDMA too (<b>{mdma_n}</b>)."
     },
     "pads_hint": "Each column is one sample. A lit square means the lab found that drug in it. Slide across to play it, and to see how many had the same mix.",

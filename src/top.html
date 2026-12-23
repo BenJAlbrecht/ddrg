@@ -17,6 +17,7 @@
 <section class="findings" id="findings" aria-labelledby="findings-title">
   <div class="wrap">
     <h2 class="h2" id="findings-title">{{findings.title}}</h2>
+    <p class="note">{{findings.scope}}</p>
 
     <div class="finding-tabs" data-tabs="finding" role="group" aria-label="{{findings.tabs_label}}">
       <button type="button" data-tab="opioids"><b>{{findings.tabs.opioids.name}}</b><span data-draw="story_stat" data-story="opioids"></span></button>
@@ -29,17 +30,27 @@
     </div>
 
     <div class="finding-panels">
-      <article class="finding" data-finding="opioids">
+      <article class="finding finding-heroin" data-finding="opioids">
         <div class="finding-text">
-          <h3 class="h3">{{findings.opioids.title}}</h3>
-          <p data-draw="story_text" data-story="opioids"></p>
-          <p class="hint">{{findings.scrub_hint}}</p>
+          <div>
+            <h3 class="h3">{{findings.opioids.title}}</h3>
+            <p data-draw="story_text" data-story="opioids"></p>
+          </div>
+          <div>
+            <p data-draw="story_text" data-story="all_opioids"></p>
+            <p class="hint">{{findings.scrub_hint}}</p>
+          </div>
         </div>
+        <figure class="halves" data-draw="story_heroin">
+          <figcaption>{{findings.opioids.plates}}</figcaption>
+          <div data-part="west"><div class="plate"></div><p><i class="sw b-ink"></i><b></b> {{findings.opioids.west}}</p></div>
+          <div data-part="rest"><div class="plate"></div><p><i class="sw b-ink"></i><b></b> {{findings.opioids.rest}}</p></div>
+        </figure>
         <div class="finding-chart">
+          <p class="chart-label">{{findings.all_opioids.title}}</p>
           <div class="finding-line" data-draw="story_line" data-story="opioids"></div>
         </div>
         <figure class="finding-plate"><figcaption data-story-cap="opioids"></figcaption><div class="plate" data-story-plate="opioids"></div><ul class="legend" data-story-key="opioids"></ul></figure>
-        <p class="scope">{{findings.scope}}</p>
       </article>
 
       <article class="finding" data-finding="cocaine" hidden>
@@ -49,12 +60,11 @@
           <p class="hint">{{findings.cuts_hint}}</p>
         </div>
         <div class="finding-chart">
-          <p class="cuts-label" id="cuts-label" data-draw="story_cuts_label"></p>
+          <p class="chart-label" id="cuts-label" data-draw="story_cuts_label"></p>
           <div class="tabs cuts" data-draw="story_cuts" role="group" aria-labelledby="cuts-label"></div>
           <div class="finding-line" data-draw="story_line" data-story="cocaine"></div>
         </div>
         <figure class="finding-plate"><figcaption data-story-cap="cocaine"></figcaption><div class="plate is-bags" data-story-plate="cocaine"></div><ul class="legend" data-story-key="cocaine"></ul></figure>
-        <p class="scope">{{findings.scope}}</p>
       </article>
 
       <article class="finding" data-finding="mdma" hidden>
@@ -67,7 +77,6 @@
           <div class="finding-line" data-draw="story_line" data-story="mdma"></div>
         </div>
         <figure class="finding-plate"><figcaption data-story-cap="mdma"></figcaption><div class="plate" data-story-plate="mdma"></div><ul class="legend" data-story-key="mdma"></ul></figure>
-        <p class="scope">{{findings.scope}}</p>
       </article>
 
       <article class="finding" data-finding="ketamine" hidden>
@@ -80,7 +89,6 @@
           <div class="finding-line" data-draw="story_line" data-story="ketamine"></div>
         </div>
         <figure class="finding-plate"><figcaption data-story-cap="ketamine"></figcaption><div class="plate is-vials" data-story-plate="ketamine"></div><ul class="legend" data-story-key="ketamine"></ul></figure>
-        <p class="scope">{{findings.scope}}</p>
       </article>
 
       <article class="finding finding-pills" data-finding="pills" hidden>
@@ -90,7 +98,6 @@
           <p class="hint">{{findings.pills_hint}}</p>
         </div>
         <div class="pillsets" data-draw="story_pills"></div>
-        <p class="scope">{{findings.scope}}</p>
       </article>
 
       <article class="finding finding-wide" data-finding="fentanyl" hidden>
@@ -102,7 +109,6 @@
         <div class="finding-chart">
           <div class="record" data-draw="story_record"></div>
         </div>
-        <p class="scope">{{findings.scope}}</p>
       </article>
 
       <article class="finding finding-wide" data-finding="tusi" hidden>
