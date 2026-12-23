@@ -993,7 +993,15 @@ window.UI = (() => {
       };
     });
   }
-  const outcomes = (t) => { const n = hundred([t.only, t.plus, t.missing]); return ['only', 'plus', 'missing'].flatMap((k, i) => Array(n[i]).fill(k)); };
+  // How many of 100 had each result, in this order. The one that is also given in words, `said`, keeps its rounded share and
+  // the other two fill up the rest, so a picture and the text beside it always give the same number.
+  const KINDS = ['only', 'plus', 'missing'];
+  const outOf100 = (t, said) => {
+    const [a, b] = KINDS.filter((k) => k !== said), both = t[a] + t[b];
+    const n = Math.round((t[said] / (t[said] + both)) * 100), first = both ? Math.round((t[a] / both) * (100 - n)) : 0;
+    const of = { [said]: n, [a]: first, [b]: 100 - n - first };
+    return KINDS.map((k) => of[k]);
+  };
 
   // ------------------------------------------------------------ findings: one at a time
   const SIZED = ['story_line', 'story_record', 'story_pads'];
@@ -1094,7 +1102,12 @@ window.UI = (() => {
     const h = (get('site_story') || []).find((r) => r.story === 'heroin');
     if (!h || el.__drawn) return;
     el.__drawn = true;
-    const halves = ['west', 'rest'].map((part) => { const box = el.querySelector(`[data-part="${part}"]`); return { n: Math.round(h[`${part}_fentanyl_pct`]), dots: box.querySelector('.plate'), count: box.querySelector('b') }; });
+    const halves = ['west', 'rest'].map((part) => {
+      const box = el.querySelector(`[data-part="${part}"]`), n = Math.round(h[`${part}_fentanyl_pct`]);
+      box.setAttribute('role', 'img');
+      box.setAttribute('aria-label', `${n} ${COPY.findings.opioids[part]}`); // read aloud, it is never still counting
+      return { n, dots: box.querySelector('.plate'), count: box.querySelector('b') };
+    });
     const show = (pace) => halves.forEach(({ n, dots, count }) => {
       plate(dots, d3.range(100).map((i) => (i < n ? 'ink' : 'empty')), (i) => i * pace);
       if (pace) d3.select(count).transition().duration(n * pace).ease(d3.easeLinear).textTween(() => (t) => Math.round(n * t));
@@ -1106,8 +1119,8 @@ window.UI = (() => {
   });
 
   // ------------------------------------------------------------ findings: a line you scrub, and its plate
-  const byOutcome = (d) => outcomes({ only: d.only_pct, plus: d.plus_pct, missing: d.missing_pct });
-  const RESULTS = { only: LABEL.only, plus: LABEL.plus, missing: LABEL.missing }; // what is counted under a plate
+  const byOutcome = (d) => outOf100({ only: d.only_pct, plus: d.plus_pct, missing: d.missing_pct }, 'only').flatMap((n, i) => Array(n).fill(KINDS[i]));
+  const RESULTS = Object.fromEntries(KINDS.map((k) => [k, LABEL[k]])); // what is counted under a plate
   const LINES = {
     opioids: { name: COPY.findings.all_opioids.title, tall: 276, series: [{ key: 'fentanyl_pct', label: 'Fentanyl', cls: 'ink', area: true }, { key: 'xylazine_pct', label: 'Xylazine', cls: 'soft' }], cap: 'plate_opioids', fills: (d) => { const n = Math.round(d.fentanyl_pct); return d3.range(100).map((i) => (i < n ? 'ink' : 'empty')); }, key: { ink: COPY.findings.had_fentanyl } },
     mdma: { series: [{ key: 'only_pct', label: LABEL.only, cls: 'only', area: true }], cap: 'plate_mdma', fills: byOutcome, key: RESULTS },
@@ -1233,7 +1246,9 @@ window.UI = (() => {
         const v = yy + dy;
         if (v < Math.max(m.t + 2, above + 17) || v > height - m.b - 5) return;
         let cost = away * 0.35;
-        [...traces, ...faint].forEach((high, n) => { for (let i = from; i <= to; i += 1) if (high[i] > v - 16 && high[i] < v + 8) cost += n < traces.length ? 1 : 0.15; });
+        const behind = (high) => { let n = 0; for (let i = from; i <= to; i += 1) if (high[i] > v - 16 && high[i] < v + 8) n += 1; return n; };
+        traces.forEach((high) => { cost += behind(high); });
+        faint.forEach((high) => { const n = behind(high); cost += n && 4 + n * 0.15; });
         if (cost < least) [best, least] = [dy, cost];
       };
       for (let k = 0; k <= 96; k += 2) { tryAt(-10 - k, k); tryAt(k + 18, k + 16); }
@@ -1333,7 +1348,7 @@ window.UI = (() => {
     if (!pills.length || el.firstChild) return;
     el.replaceChildren(...pills.map((p) => {
       const box = mk('figure', 'pillset');
-      const counts = hundred([p.only_n, p.plus_n, p.missing_n]);
+      const counts = outOf100({ only: p.only_n, plus: p.plus_n, missing: p.missing_n }, 'missing');
       // Share the "not as sold" pills between the main stand-ins, the rest under "something else".
       const pool = [...p.standins, { substance: COPY.findings.pills_other, n: p.others_n }];
       const raw = hundred(pool.map((s) => s.n)).map((v) => (v * counts[2]) / 100);
@@ -1504,10 +1519,12 @@ window.UI = (() => {
       // Beside the edge of the record, at the middle of the slice. The largest is named at the top left, where there is room.
       const left = Math.max(0, Math.min(W - size - 118, 74));
       disc.style.marginLeft = `${left}px`;
+      const h = names[0].offsetHeight, mid = slices.map((s, i) => R + Math.sin(i ? (s.from + s.to) / 2 : Math.PI * 1.27) * R);
+      // Two on the right that are too close share the push apart.
+      d3.range(9).forEach(() => d3.range(2, mid.length).forEach((i) => { const push = Math.max(0, mid[i - 1] + h + 9 - mid[i]) / 2; mid[i - 1] -= push; mid[i] += push; }));
       names.forEach((b, i) => {
-        const s = slices[i], at = i ? (s.from + s.to) / 2 : Math.PI * 1.27, h = b.offsetHeight, y = R + Math.sin(at) * R;
-        const near = Math.min(Math.abs(y - h / 2 - R), Math.abs(y + h / 2 - R)), rim = Math.sqrt(Math.max(0, R * R - near * near));
-        b.style.top = `${y - h / 2}px`;
+        const near = Math.min(Math.abs(mid[i] - h / 2 - R), Math.abs(mid[i] + h / 2 - R)), rim = Math.sqrt(Math.max(0, R * R - near * near));
+        b.style.top = `${mid[i] - h / 2}px`;
         b.style.left = `${left + R + (i ? rim + 13 : -rim - 13 - b.offsetWidth)}px`;
       });
     }
@@ -2030,20 +2047,25 @@ window.UI = (() => {
     let st = el.__state;
     const frame = `${W}|${years}`;
     if (!st || st.frame !== frame) {
-      const svg = d3.create('svg').attr('width', W).attr('height', H).attr('class', 'svg trend');
+      const svg = d3.create('svg').attr('width', W).attr('height', H + (years[1] === UI.unfinished() ? 15 : 0)).attr('class', 'svg trend');
       const grid = svg.append('g').attr('class', 'grid');
       [0, 25, 50, 75, 100].forEach((v) => {
         grid.append('line').attr('x1', m.l).attr('x2', W - m.r + 6).attr('y1', y(v)).attr('y2', y(v));
         grid.append('text').attr('x', m.l - 8).attr('y', y(v)).attr('dy', '0.32em').attr('text-anchor', 'end').text(`${v}%`);
       });
       const every = Math.ceil((years[1] - years[0]) / Math.max(1, Math.floor((W - m.l - m.r) / 42)));
-      svg.append('g').attr('class', 'ticks').selectAll('text').data(d3.range(years[1], years[0] - 1, -every)).join('text').attr('x', (d) => x(d)).attr('y', H - 8).attr('text-anchor', 'middle').text((d) => d);
+      svg.append('g').attr('class', 'ticks').selectAll('text').data(d3.range(years[1], years[0] - 1, -every)).join('text').attr('x', (d) => x(d)).attr('y', H - 8).attr('text-anchor', 'middle').text((d) => d)
+        .filter((d) => d === UI.unfinished()).append('tspan').attr('x', (d) => x(d)).attr('dy', 15).text(` ${COPY.findings.so_far_tick}`);
       st = el.__state = { frame, svg, hit: svg.append('rect').attr('class', 'hit').attr('width', W).attr('height', H), g: svg.append('g') };
       el.replaceChildren(svg.node());
     }
     const col = { only: 'only', missing: 'missing', fentanyl: 'ink' }[tab];
     st.svg.attr('class', `svg trend t-${col}${alone() ? ' is-plain' : ''}`);
-    const path = (l) => d3.line((d) => x(d.year), (d) => y(d[tab])).defined((d) => d.year != null)(l.pts);
+    // Each line is two paths, so the stretch that leads into the unfinished year can be dotted (see story.js).
+    const paths = (l) => {
+      const d = d3.line((o) => x(o.year), (o) => y(o[tab]))(l.pts), end = l.pts[l.pts.length - 1];
+      return l.pts.length > 1 && end.year === UI.unfinished() ? UI.lastStretch(d) : [d, `M${x(end.year)},${y(end[tab])}`];
+    };
     const time = ms(700);
     // Names sit at the line ends, nudged apart, with a thin leader back to the line.
     const ends = lines.map((l) => ({ l, y: y(l.pts[l.pts.length - 1][tab]) })).sort((a, b) => a.y - b.y);
@@ -2054,13 +2076,13 @@ window.UI = (() => {
 
     const g = st.g.selectAll('g.series').data(lines, (l) => l.c).join((e) => {
       const s = e.append('g').attr('class', 'series');
-      s.append('path').attr('class', 'line').attr('d', path);
+      ['line', 'line is-so-far'].forEach((cls, i) => s.append('path').attr('class', cls).attr('d', (l) => paths(l)[i]));
       s.append('path').attr('class', 'leader');
       s.append('text').attr('class', 'name').attr('dy', '0.34em').attr('y', (l) => endOf.get(l.c).to);
       return s;
     });
     g.classed('is-point', (l) => l.pts.length === 1); // one year makes no line, so its dot always shows
-    g.select('.line').transition().duration(time).attr('d', path);
+    ['.line', '.is-so-far'].forEach((sel, i) => g.select(sel).transition().duration(time).attr('d', (l) => paths(l)[i]));
     g.select('.leader').transition().duration(time).attr('d', (l) => { const e = endOf.get(l.c); const x0 = x(l.pts[l.pts.length - 1].year) + 6; return `M${x0},${e.y}L${W - m.r + 10},${e.to}H${W - m.r + 14}`; });
     g.select('.name').attr('x', W - m.r + 18).text((l) => `${brief(l.c)} ${Math.round(l.pts[l.pts.length - 1][tab])}%`).transition().duration(time).attr('y', (l) => endOf.get(l.c).to);
     g.selectAll('circle').data((l) => l.pts, (d) => d.year).join((e) => e.append('circle').attr('r', 4).attr('cx', (d) => x(d.year)).attr('cy', (d) => y(d[tab]))).transition().duration(time).attr('cx', (d) => x(d.year)).attr('cy', (d) => y(d[tab]));
@@ -2081,11 +2103,11 @@ window.UI = (() => {
       const d = nearest(ev);
       light(d.category);
       g.selectAll('circle').classed('is-at', (o) => o === d);
-      showTip(ev, `${brief(d.category)}, ${d.year}`, [[label[tab], pct1(d[tab])], [COPY.dots.samples, num(d.n)]]);
+      showTip(ev, `${brief(d.category)}, ${UI.yearName(d.year)}`, [[label[tab], pct1(d[tab])], [COPY.dots.samples, num(d.n)]]);
     }).on('pointerleave', () => { light(null); g.selectAll('circle').classed('is-at', false); hideTip(); })
       .on('click', (ev) => { hideTip(); if (!alone()) toggle('category', nearest(ev).category); });
     table('trend', [
-      { h: COPY.filters.drug_label, v: (d) => d.category }, { h: COPY.dots.group_year, v: (d) => String(d.year) },
+      { h: COPY.filters.drug_label, v: (d) => d.category }, { h: COPY.dots.group_year, v: (d) => UI.yearName(d.year) },
       { h: COPY.dots.samples, v: (d) => num(d.n), r: true }, ...(alone() ? ['only', 'missing'] : ['only', 'missing', 'fentanyl']).map((k) => ({ h: label[k], v: (d) => pct1(d[k]), r: true })),
     ], rows);
   });

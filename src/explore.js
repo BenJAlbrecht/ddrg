@@ -410,20 +410,25 @@
     let st = el.__state;
     const frame = `${W}|${years}`;
     if (!st || st.frame !== frame) {
-      const svg = d3.create('svg').attr('width', W).attr('height', H).attr('class', 'svg trend');
+      const svg = d3.create('svg').attr('width', W).attr('height', H + (years[1] === UI.unfinished() ? 15 : 0)).attr('class', 'svg trend');
       const grid = svg.append('g').attr('class', 'grid');
       [0, 25, 50, 75, 100].forEach((v) => {
         grid.append('line').attr('x1', m.l).attr('x2', W - m.r + 6).attr('y1', y(v)).attr('y2', y(v));
         grid.append('text').attr('x', m.l - 8).attr('y', y(v)).attr('dy', '0.32em').attr('text-anchor', 'end').text(`${v}%`);
       });
       const every = Math.ceil((years[1] - years[0]) / Math.max(1, Math.floor((W - m.l - m.r) / 42)));
-      svg.append('g').attr('class', 'ticks').selectAll('text').data(d3.range(years[1], years[0] - 1, -every)).join('text').attr('x', (d) => x(d)).attr('y', H - 8).attr('text-anchor', 'middle').text((d) => d);
+      svg.append('g').attr('class', 'ticks').selectAll('text').data(d3.range(years[1], years[0] - 1, -every)).join('text').attr('x', (d) => x(d)).attr('y', H - 8).attr('text-anchor', 'middle').text((d) => d)
+        .filter((d) => d === UI.unfinished()).append('tspan').attr('x', (d) => x(d)).attr('dy', 15).text(` ${COPY.findings.so_far_tick}`);
       st = el.__state = { frame, svg, hit: svg.append('rect').attr('class', 'hit').attr('width', W).attr('height', H), g: svg.append('g') };
       el.replaceChildren(svg.node());
     }
     const col = { only: 'only', missing: 'missing', fentanyl: 'ink' }[tab];
     st.svg.attr('class', `svg trend t-${col}${alone() ? ' is-plain' : ''}`);
-    const path = (l) => d3.line((d) => x(d.year), (d) => y(d[tab])).defined((d) => d.year != null)(l.pts);
+    // Each line is two paths, so the stretch that leads into the unfinished year can be dotted (see story.js).
+    const paths = (l) => {
+      const d = d3.line((o) => x(o.year), (o) => y(o[tab]))(l.pts), end = l.pts[l.pts.length - 1];
+      return l.pts.length > 1 && end.year === UI.unfinished() ? UI.lastStretch(d) : [d, `M${x(end.year)},${y(end[tab])}`];
+    };
     const time = ms(700);
     // Names sit at the line ends, nudged apart, with a thin leader back to the line.
     const ends = lines.map((l) => ({ l, y: y(l.pts[l.pts.length - 1][tab]) })).sort((a, b) => a.y - b.y);
@@ -434,13 +439,13 @@
 
     const g = st.g.selectAll('g.series').data(lines, (l) => l.c).join((e) => {
       const s = e.append('g').attr('class', 'series');
-      s.append('path').attr('class', 'line').attr('d', path);
+      ['line', 'line is-so-far'].forEach((cls, i) => s.append('path').attr('class', cls).attr('d', (l) => paths(l)[i]));
       s.append('path').attr('class', 'leader');
       s.append('text').attr('class', 'name').attr('dy', '0.34em').attr('y', (l) => endOf.get(l.c).to);
       return s;
     });
     g.classed('is-point', (l) => l.pts.length === 1); // one year makes no line, so its dot always shows
-    g.select('.line').transition().duration(time).attr('d', path);
+    ['.line', '.is-so-far'].forEach((sel, i) => g.select(sel).transition().duration(time).attr('d', (l) => paths(l)[i]));
     g.select('.leader').transition().duration(time).attr('d', (l) => { const e = endOf.get(l.c); const x0 = x(l.pts[l.pts.length - 1].year) + 6; return `M${x0},${e.y}L${W - m.r + 10},${e.to}H${W - m.r + 14}`; });
     g.select('.name').attr('x', W - m.r + 18).text((l) => `${brief(l.c)} ${Math.round(l.pts[l.pts.length - 1][tab])}%`).transition().duration(time).attr('y', (l) => endOf.get(l.c).to);
     g.selectAll('circle').data((l) => l.pts, (d) => d.year).join((e) => e.append('circle').attr('r', 4).attr('cx', (d) => x(d.year)).attr('cy', (d) => y(d[tab]))).transition().duration(time).attr('cx', (d) => x(d.year)).attr('cy', (d) => y(d[tab]));
@@ -461,11 +466,11 @@
       const d = nearest(ev);
       light(d.category);
       g.selectAll('circle').classed('is-at', (o) => o === d);
-      showTip(ev, `${brief(d.category)}, ${d.year}`, [[label[tab], pct1(d[tab])], [COPY.dots.samples, num(d.n)]]);
+      showTip(ev, `${brief(d.category)}, ${UI.yearName(d.year)}`, [[label[tab], pct1(d[tab])], [COPY.dots.samples, num(d.n)]]);
     }).on('pointerleave', () => { light(null); g.selectAll('circle').classed('is-at', false); hideTip(); })
       .on('click', (ev) => { hideTip(); if (!alone()) toggle('category', nearest(ev).category); });
     table('trend', [
-      { h: COPY.filters.drug_label, v: (d) => d.category }, { h: COPY.dots.group_year, v: (d) => String(d.year) },
+      { h: COPY.filters.drug_label, v: (d) => d.category }, { h: COPY.dots.group_year, v: (d) => UI.yearName(d.year) },
       { h: COPY.dots.samples, v: (d) => num(d.n), r: true }, ...(alone() ? ['only', 'missing'] : ['only', 'missing', 'fentanyl']).map((k) => ({ h: label[k], v: (d) => pct1(d[k]), r: true })),
     ], rows);
   });

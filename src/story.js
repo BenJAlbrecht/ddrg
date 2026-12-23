@@ -33,7 +33,15 @@
       };
     });
   }
-  const outcomes = (t) => { const n = hundred([t.only, t.plus, t.missing]); return ['only', 'plus', 'missing'].flatMap((k, i) => Array(n[i]).fill(k)); };
+  // How many of 100 had each result, in this order. The one that is also given in words, `said`, keeps its rounded share and
+  // the other two fill up the rest, so a picture and the text beside it always give the same number.
+  const KINDS = ['only', 'plus', 'missing'];
+  const outOf100 = (t, said) => {
+    const [a, b] = KINDS.filter((k) => k !== said), both = t[a] + t[b];
+    const n = Math.round((t[said] / (t[said] + both)) * 100), first = both ? Math.round((t[a] / both) * (100 - n)) : 0;
+    const of = { [said]: n, [a]: first, [b]: 100 - n - first };
+    return KINDS.map((k) => of[k]);
+  };
 
   // ------------------------------------------------------------ findings: one at a time
   const SIZED = ['story_line', 'story_record', 'story_pads'];
@@ -134,7 +142,12 @@
     const h = (get('site_story') || []).find((r) => r.story === 'heroin');
     if (!h || el.__drawn) return;
     el.__drawn = true;
-    const halves = ['west', 'rest'].map((part) => { const box = el.querySelector(`[data-part="${part}"]`); return { n: Math.round(h[`${part}_fentanyl_pct`]), dots: box.querySelector('.plate'), count: box.querySelector('b') }; });
+    const halves = ['west', 'rest'].map((part) => {
+      const box = el.querySelector(`[data-part="${part}"]`), n = Math.round(h[`${part}_fentanyl_pct`]);
+      box.setAttribute('role', 'img');
+      box.setAttribute('aria-label', `${n} ${COPY.findings.opioids[part]}`); // read aloud, it is never still counting
+      return { n, dots: box.querySelector('.plate'), count: box.querySelector('b') };
+    });
     const show = (pace) => halves.forEach(({ n, dots, count }) => {
       plate(dots, d3.range(100).map((i) => (i < n ? 'ink' : 'empty')), (i) => i * pace);
       if (pace) d3.select(count).transition().duration(n * pace).ease(d3.easeLinear).textTween(() => (t) => Math.round(n * t));
@@ -146,8 +159,8 @@
   });
 
   // ------------------------------------------------------------ findings: a line you scrub, and its plate
-  const byOutcome = (d) => outcomes({ only: d.only_pct, plus: d.plus_pct, missing: d.missing_pct });
-  const RESULTS = { only: LABEL.only, plus: LABEL.plus, missing: LABEL.missing }; // what is counted under a plate
+  const byOutcome = (d) => outOf100({ only: d.only_pct, plus: d.plus_pct, missing: d.missing_pct }, 'only').flatMap((n, i) => Array(n).fill(KINDS[i]));
+  const RESULTS = Object.fromEntries(KINDS.map((k) => [k, LABEL[k]])); // what is counted under a plate
   const LINES = {
     opioids: { name: COPY.findings.all_opioids.title, tall: 276, series: [{ key: 'fentanyl_pct', label: 'Fentanyl', cls: 'ink', area: true }, { key: 'xylazine_pct', label: 'Xylazine', cls: 'soft' }], cap: 'plate_opioids', fills: (d) => { const n = Math.round(d.fentanyl_pct); return d3.range(100).map((i) => (i < n ? 'ink' : 'empty')); }, key: { ink: COPY.findings.had_fentanyl } },
     mdma: { series: [{ key: 'only_pct', label: LABEL.only, cls: 'only', area: true }], cap: 'plate_mdma', fills: byOutcome, key: RESULTS },
@@ -273,7 +286,9 @@
         const v = yy + dy;
         if (v < Math.max(m.t + 2, above + 17) || v > height - m.b - 5) return;
         let cost = away * 0.35;
-        [...traces, ...faint].forEach((high, n) => { for (let i = from; i <= to; i += 1) if (high[i] > v - 16 && high[i] < v + 8) cost += n < traces.length ? 1 : 0.15; });
+        const behind = (high) => { let n = 0; for (let i = from; i <= to; i += 1) if (high[i] > v - 16 && high[i] < v + 8) n += 1; return n; };
+        traces.forEach((high) => { cost += behind(high); });
+        faint.forEach((high) => { const n = behind(high); cost += n && 4 + n * 0.15; });
         if (cost < least) [best, least] = [dy, cost];
       };
       for (let k = 0; k <= 96; k += 2) { tryAt(-10 - k, k); tryAt(k + 18, k + 16); }
@@ -373,7 +388,7 @@
     if (!pills.length || el.firstChild) return;
     el.replaceChildren(...pills.map((p) => {
       const box = mk('figure', 'pillset');
-      const counts = hundred([p.only_n, p.plus_n, p.missing_n]);
+      const counts = outOf100({ only: p.only_n, plus: p.plus_n, missing: p.missing_n }, 'missing');
       // Share the "not as sold" pills between the main stand-ins, the rest under "something else".
       const pool = [...p.standins, { substance: COPY.findings.pills_other, n: p.others_n }];
       const raw = hundred(pool.map((s) => s.n)).map((v) => (v * counts[2]) / 100);
@@ -544,10 +559,12 @@
       // Beside the edge of the record, at the middle of the slice. The largest is named at the top left, where there is room.
       const left = Math.max(0, Math.min(W - size - 118, 74));
       disc.style.marginLeft = `${left}px`;
+      const h = names[0].offsetHeight, mid = slices.map((s, i) => R + Math.sin(i ? (s.from + s.to) / 2 : Math.PI * 1.27) * R);
+      // Two on the right that are too close share the push apart.
+      d3.range(9).forEach(() => d3.range(2, mid.length).forEach((i) => { const push = Math.max(0, mid[i - 1] + h + 9 - mid[i]) / 2; mid[i - 1] -= push; mid[i] += push; }));
       names.forEach((b, i) => {
-        const s = slices[i], at = i ? (s.from + s.to) / 2 : Math.PI * 1.27, h = b.offsetHeight, y = R + Math.sin(at) * R;
-        const near = Math.min(Math.abs(y - h / 2 - R), Math.abs(y + h / 2 - R)), rim = Math.sqrt(Math.max(0, R * R - near * near));
-        b.style.top = `${y - h / 2}px`;
+        const near = Math.min(Math.abs(mid[i] - h / 2 - R), Math.abs(mid[i] + h / 2 - R)), rim = Math.sqrt(Math.max(0, R * R - near * near));
+        b.style.top = `${mid[i] - h / 2}px`;
         b.style.left = `${left + R + (i ? rim + 13 : -rim - 13 - b.offsetWidth)}px`;
       });
     }

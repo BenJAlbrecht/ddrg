@@ -128,7 +128,7 @@ button { cursor: pointer; background: none; border: 0; padding: 0; text-align: i
 .findings .note { margin-top: 10px; text-wrap: balance; }
 .finding { display: grid; grid-template-columns: minmax(0, 3.7fr) minmax(0, 4.5fr) minmax(0, 3.3fr); gap: 28px clamp(24px, 3.6vw, 56px); align-items: center; margin-top: clamp(56px, 7vw, 96px); }
 /* The drugs: a list with a line for each, like the tracks on a record. A wide screen has room for all seven side by side. */
-.finding-tabs { display: grid; gap: 1px; margin-top: clamp(22px, 4vw, 52px); }
+.finding-tabs { display: grid; gap: 1px; margin-top: clamp(20px, 2.8vw, 38px); }
 .finding-tabs button { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 7px 0; color: var(--muted); transition: color 0.15s; }
 .finding-tabs b { font-weight: 450; font-size: 19px; line-height: 1.15; letter-spacing: -0.01em; white-space: nowrap; text-underline-offset: 7px; text-decoration-thickness: 1px; }
 .finding-tabs span { min-height: 1.4em; font-size: 13.5px; line-height: 1.4; text-align: right; text-wrap: balance; }
@@ -245,8 +245,11 @@ button { cursor: pointer; background: none; border: 0; padding: 0; text-align: i
 .ticks tspan { font-weight: 400; }
 .line { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .area { opacity: 0.12; }
-.is-so-far { stroke-dasharray: 0 6; } /* the stretch into the year that isn't over yet */
 .dim .line { opacity: 0.22; }
+/* The stretch into the year that isn't over yet. Dots hold less color than a line, so faint ones are a little stronger. */
+.is-so-far { stroke-dasharray: 0 6; }
+.dim .is-so-far { opacity: 0.4; }
+.rest .is-so-far { opacity: 0.65; }
 .hit { fill: transparent; }
 .finding-line .hit { cursor: ew-resize; }
 .playhead { pointer-events: none; }
@@ -327,10 +330,12 @@ button.stat:hover span, .stat[aria-pressed="true"] span { text-decoration: under
 
 .trend { cursor: pointer; }
 .trend .line { stroke-opacity: 0.38; stroke-width: 2; }
+.trend .is-so-far { stroke-opacity: 0.65; }
 .trend circle { fill: var(--paper); fill-opacity: 0; }
 .trend .leader { fill: none; stroke: var(--line); }
 .trend .name { fill: var(--ink); font-size: 14px; font-weight: 450; }
 .trend .is-off .line { stroke-opacity: 0.16; }
+.trend .is-off .is-so-far { stroke-opacity: 0.28; }
 .trend .is-off .name { fill: var(--muted); }
 .trend .is-on .line { stroke-opacity: 1; stroke-width: 3; }
 .trend :is(.is-on, .is-point) circle { fill-opacity: 1; stroke-width: 2.5; }
