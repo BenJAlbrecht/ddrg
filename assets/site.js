@@ -1096,7 +1096,7 @@ window.UI = (() => {
 
   // ------------------------------------------------------------ findings: heroin in the West and in the rest of the US
   // Both plates fill at one pace, a dot at a time, so the West stops early while the other one goes on. The count under each
-  // keeps up with its dots.
+  // is the number of dots lit so far.
   let filled = 0; // when both are done. The line below them waits for that before it plays
   dash.draw('story_heroin', (el) => {
     const h = (get('site_story') || []).find((r) => r.story === 'heroin');
@@ -1108,14 +1108,19 @@ window.UI = (() => {
       box.setAttribute('aria-label', `${n} ${COPY.findings.opioids[part]}`); // read aloud, it is never still counting
       return { n, dots: box.querySelector('.plate'), count: box.querySelector('b') };
     });
-    const show = (pace) => halves.forEach(({ n, dots, count }) => {
-      plate(dots, d3.range(100).map((i) => (i < n ? 'ink' : 'empty')), (i) => i * pace);
-      if (pace) d3.select(count).transition().duration(n * pace).ease(d3.easeLinear).textTween(() => (t) => Math.round(n * t));
-      else count.textContent = n;
+    const show = (most) => halves.forEach(({ n, dots, count }) => {
+      const lit = Math.min(n, Math.floor(most));
+      plate(dots, d3.range(100).map((i) => (i < lit ? 'ink' : 'empty')), () => 0);
+      count.textContent = lit;
     });
-    if (!ms(1)) { show(0); return; }
-    halves.forEach(({ dots, count }) => { plate(dots, Array(100).fill('empty')); count.textContent = 0; });
-    once(el, () => { const pace = ms(12); filled = performance.now() + 100 * pace; show(pace); });
+    if (!ms(1)) { show(100); return; }
+    show(0);
+    once(el, () => {
+      const pace = ms(12);
+      if (!pace) { show(100); return; }
+      filled = performance.now() + 100 * pace;
+      const clock = d3.timer((t) => { show(t / pace); if (t >= 100 * pace) clock.stop(); });
+    });
   });
 
   // ------------------------------------------------------------ findings: a line you scrub, and its plate
