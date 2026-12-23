@@ -1,6 +1,18 @@
 /* Calculations: worked out from the full data when the site is built. make-counts.js runs them and keeps only the counts,
    so nothing here reaches the page by itself. Filters come from dash.params(). */
 const DRUGSDATA = 'DrugsData.org';
+// Which samples the site counts, everywhere. This is the only place that decides it:
+// 1. Samples people sent in themselves or gave to a local program. DrugsData.org also reposted results from other services,
+//    and those mostly post warnings, such as extra-strong pills, so counting them would bend every share and trend.
+// 2. Samples from the 50 states and DC. People elsewhere sent in too few to say anything about where they live, and the ones
+//    bought online don't say where they are from. Set ONLY_US to false to count those too.
+const ONLY_US = true;
+const US_REGIONS = { Northeast: 'CT ME MA NH RI VT NJ NY PA', Midwest: 'IL IN MI OH WI IA KS MN MO NE ND SD', South: 'DE FL GA MD NC SC VA DC WV AL KY MS TN AR LA OK TX', West: 'AZ CO ID MT NV NM UT WY AK CA HI OR WA' };
+const isCounted = (r) => (r.source !== DRUGSDATA || r.data_source === 'DrugsData') && (!ONLY_US || r.region in US_REGIONS);
+// The fewest samples of a drug a year needs to be shown. At 100, chance alone can move a share by about 10 points.
+const MIN_YEAR = 100;
+// The day the newest data was copied. The year it falls in isn't over, so the page marks it as unfinished.
+const COPIED = '2026-12-23';
 // Lab notes and pill fillers. They never count as something else in the sample.
 const NEUTRAL = new Set(['Synthesis Byproduct(s)', 'Not Tested', 'Palmitic Acid', 'Stearic Acid']);
 
@@ -81,7 +93,6 @@ dash.calc('classified', {
     const isFentanyl = (s) => /fentanyl/i.test(s) && !/norfentanyl|despropionyl/i.test(s);
 
     const STATES = { AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware', DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi', MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina', SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming' };
-    const US_REGIONS = { Northeast: 'CT ME MA NH RI VT NJ NY PA', Midwest: 'IL IN MI OH WI IA KS MN MO NE ND SD', South: 'DE FL GA MD NC SC VA DC WV AL KY MS TN AR LA OK TX', West: 'AZ CO ID MT NV NM UT WY AK CA HI OR WA' };
     const COUNTRIES = {
       Europe: 'Switzerland|Austria|Spain|United Kingdom|Netherlands|Ireland|Germany|Sweden|Scotland|Norway|Greece|Finland|Italy|France|Poland|Belgium|Russia|Estonia|Ukraine|Czech Republic|Slovenia|Portugal|Denmark|England|Wales|Hungary|Croatia|Serbia|Romania|Bulgaria|Lithuania|Latvia|Iceland|Luxembourg|Slovakia',
       Canada: 'Canada',
@@ -123,9 +134,7 @@ dash.calc('classified', {
       return {
         id: r.id,
         source: r.source,
-        // Sent in by the public and posted whatever the result. The other services on DrugsData.org mostly post warnings,
-        // such as extra-strong pills, so counting them would bend every share and trend.
-        counted: r.source !== DRUGSDATA || r.data_source === 'DrugsData',
+        data_source: r.data_source,
         category,
         outcome,
         ...placeOf(r.location),
@@ -135,11 +144,11 @@ dash.calc('classified', {
         substances: subs.join('; '),
         extras,
       };
-    });
+    }).filter(isCounted);
   },
 });
 
-// Filters: one test used by several calculations. Each leaves out the filters its own chart sets.
+// Filters: one test used by several calculations. Each leaves out the filters its classified chart sets.
 dash.calc('filtered', {
   inputs: ['classified'],
   title: 'Samples matching the filters',
@@ -255,51 +264,45 @@ dash.calc('groups', {
 dash.calc('plates', {
   inputs: ['classified'],
   title: 'Outcomes for the 100 bars in the opening',
-  description: 'Every sample people sent to DrugsData or the UNC lab that was sold as a specific drug, and each drug group on its own, split into the three outcomes. Ignores the filters.',
+  description: 'Every sample that was sold as a specific drug, and each drug group on its classified, split into the three outcomes. Ignores the filters.',
   fn: (classified) => {
-    const rows = classified.filter((r) => r.counted);
-    return [{ category: '', ...tally(rows) }, ...d3.groups(rows, (r) => r.category).map(([category, rs]) => ({ category, ...tally(rs) }))];
+    return [{ category: '', ...tally(classified) }, ...d3.groups(classified, (r) => r.category).map(([category, rs]) => ({ category, ...tally(rs) }))];
   },
 });
 
 dash.calc('drug_years', {
   inputs: ['classified'],
   title: 'Outcomes by drug and year',
-  description: 'For each drug group and year with at least 20 samples sold as a specific drug: the shares only as sold, not as sold and with fentanyl. All filters apply except drug and years. Counts the same samples as the findings unless a source, region or place is picked.',
+  description: 'For each drug group and year with at least 100 samples sold as a specific drug: the shares only as sold, not as sold and with fentanyl. All filters apply except drug and years.',
   fn: (classified) => {
-    const p = dash.params();
-    const picked = p.source || p.region || p.place;
     // "Other" is a handful of unrelated drugs, so a line for it would say nothing.
-    const rows = classified.filter((r) => outcomeKey(r.outcome) !== 'none' && r.category !== 'Other' && (picked || r.counted)).filter(passes(p, ['category', 'year_from', 'year_to']));
+    const rows = classified.filter((r) => outcomeKey(r.outcome) !== 'none' && r.category !== 'Other').filter(passes(dash.params(), ['category', 'year_from', 'year_to']));
     const out = [];
     d3.group(rows, (r) => r.category, (r) => r.year).forEach((years, category) => years.forEach((ys, year) => {
       const t = tally(ys);
-      if (t.claimed >= 20) out.push({ category, year, n: t.claimed, only: share(t.only, t.claimed), missing: share(t.missing, t.claimed), fentanyl: share(t.fentanyl, t.claimed) });
+      if (t.claimed >= MIN_YEAR) out.push({ category, year, n: t.claimed, only: share(t.only, t.claimed), missing: share(t.missing, t.claimed), fentanyl: share(t.fentanyl, t.claimed) });
     }));
     return out.sort((a, b) => d3.ascending(a.category, b.category) || a.year - b.year);
   },
 });
 
-// Shares here, in the opening and in the trend lines count only samples people sent in (see `counted` above).
 dash.calc('site_story', {
   inputs: ['samples', 'classified'],
   title: 'Figures for the findings',
-  description: 'From samples people sent to DrugsData or a local testing program: yearly shares for opioids, MDMA, cocaine and ketamine (years with at least 45 samples), outcomes for samples sold as Xanax and as Adderall, and how many samples of each drug contained fentanyl. From every source: what was in samples called tusi or pink cocaine.',
+  description: 'Yearly shares for opioids, MDMA, cocaine and ketamine (years with at least 100 samples), outcomes for samples sold as Xanax and as Adderall, and how many samples of each drug contained fentanyl. What was in samples called tusi or pink cocaine.',
   fn: (samples, classified) => {
-    const MIN_N = 45;
     const raw = new Map(samples.map((s) => [s.id, s]));
     const soldAs = (r) => saidToBe(raw.get(r.id));
     const subsOf = (r) => r.substances.split('; ').filter(Boolean);
     const having = (rs, substance) => rs.filter((r) => subsOf(r).includes(substance));
     const laced = (rs) => rs.filter((r) => r.has_fentanyl);
-    const own = classified.filter((r) => r.counted);
-    const named = own.filter((r) => outcomeKey(r.outcome) !== 'none'); // sold as a drug this site compares
-    const years = (rs) => d3.groups(rs, (r) => r.year).filter(([, ys]) => ys.length >= MIN_N).sort((a, b) => a[0] - b[0]);
+    const named = classified.filter((r) => outcomeKey(r.outcome) !== 'none'); // sold as a drug this site compares
+    const years = (rs) => d3.groups(rs, (r) => r.year).filter(([, ys]) => ys.length >= MIN_YEAR).sort((a, b) => a[0] - b[0]);
     const split = (rs) => { const t = tally(rs); return { n: t.claimed, only_pct: share(t.only, t.claimed), plus_pct: share(t.plus, t.claimed), missing_pct: share(t.missing, t.claimed) }; };
     const topPlace = (rs) => d3.rollups(rs, (v) => v.length, (r) => r.place_name).sort((a, b) => b[1] - a[1])[0] || ['', 0];
     const rows = [];
 
-    const opioids = own.filter((r) => r.category === 'Opioids');
+    const opioids = classified.filter((r) => r.category === 'Opioids');
     years(opioids).forEach(([year, ys]) => rows.push({ story: 'opioids', year, n: ys.length, fentanyl_pct: share(laced(ys).length, ys.length), xylazine_pct: share(having(ys, 'Xylazine').length, ys.length), medetomidine_pct: share(having(ys, 'Medetomidine').length, ys.length) }));
     years(named.filter((r) => r.category === 'MDMA / ecstasy')).forEach(([year, ys]) => rows.push({ story: 'mdma', year, ...split(ys) }));
 
@@ -312,11 +315,12 @@ dash.calc('site_story', {
     // Samples sold as heroin and not as a mix with fentanyl, from the first year fentanyl was in most opioid samples.
     const era = (rows.find((r) => r.story === 'opioids' && r.fentanyl_pct >= 50) || {}).year;
     const heroin = named.filter((r) => era && r.year >= era && /heroin/i.test(soldAs(r)) && !/fent/i.test(soldAs(r)));
-    const west = heroin.filter((r) => r.region === 'West'); // where most of it still is heroin
+    const west = heroin.filter((r) => r.region === 'West'), rest = heroin.filter((r) => r.region !== 'West'); // in the West, most of it still is heroin
     rows.push({
       story: 'heroin', year: era, n: heroin.length, first_xylazine_year: d3.min(having(opioids, 'Xylazine'), (r) => r.year),
       fentanyl_pct: share(laced(heroin).length, heroin.length), heroin_pct: share(having(heroin, 'Heroin').length, heroin.length),
       west_fentanyl_pct: share(laced(west).length, west.length), west_heroin_pct: share(having(west, 'Heroin').length, west.length),
+      west_n: west.length, rest_n: rest.length, rest_fentanyl_pct: share(laced(rest).length, rest.length), rest_heroin_pct: share(having(rest, 'Heroin').length, rest.length),
     });
 
     // Cocaine: what else was in it. Labs report levamisole under two names, fentanyl's relatives count as
@@ -344,7 +348,7 @@ dash.calc('site_story', {
     ket.forEach(([year, ys]) => rows.push({ story: 'ketamine', year, ...split(ys), cut_pct: withCut(ys, ketCut.substance) }));
     rows.push({ story: 'ketamine_all', year: ket.length ? ket[0][0] : null, cut: ketCut.substance, contained_pct: share(having(ketAll, 'Ketamine').length, ketAll.length), ...split(ketAll) });
 
-    // Judged on the pill's own active drug, so one sold as "Xanax / Bromazolam" still needs alprazolam in it.
+    // Judged on the pill's classified active drug, so one sold as "Xanax / Bromazolam" still needs alprazolam in it.
     const pill = (drug, active, re) => {
       const t = named.filter((r) => re.test(soldAs(r))).map((r) => (subsOf(r).includes(active) ? r : { ...r, outcome: 'Not what it was sold as' }));
       const { only, plus, missing, claimed } = tally(t);
@@ -353,7 +357,11 @@ dash.calc('site_story', {
       const rank = new Map(counts.map(([s], i) => [s, i]));
       // Each sample's stand-in is the substance in it that turns up most across this drug's missing samples.
       const standins = d3.rollups(gone, (v) => v.length, (subs) => d3.least(subs, (s) => rank.get(s)) || '').sort((a, b) => b[1] - a[1]).filter(([s]) => s).slice(0, 4);
+      // The state that sent the most of them, against all the others.
+      const claims = t.filter((r) => outcomeKey(r.outcome) !== 'none'), [top] = topPlace(claims);
+      const fake = (rs) => { const { claimed: n, missing: m } = tally(rs); return { n, missing_pct: share(m, n) }; };
       return {
+        top: { place: top, ...fake(claims.filter((r) => r.place_name === top)) }, others: fake(claims.filter((r) => r.place_name !== top)),
         story: 'pills', drug, n: claimed, only_n: only, plus_n: plus, missing_n: missing,
         only_pct: share(only, claimed), plus_pct: share(plus, claimed), missing_pct: share(missing, claimed),
         instead: counts.slice(0, 3).map(([substance, n]) => ({ substance, n })),
@@ -364,7 +372,7 @@ dash.calc('site_story', {
 
     // Fentanyl in every kind of drug since it took over the opioids, most to least. The text says where most of the cocaine
     // with fentanyl came from, so that is counted too.
-    const recent = own.filter((r) => era && r.year >= era && !['Other', 'Not specified'].includes(r.category));
+    const recent = classified.filter((r) => era && r.year >= era && !['Other', 'Not specified'].includes(r.category));
     d3.groups(recent, (r) => r.category).map(([drug, rs]) => ({ drug, rs, bad: laced(rs) }))
       .sort((a, b) => b.bad.length / b.rs.length - a.bad.length / a.rs.length || b.rs.length - a.rs.length)
       .forEach(({ drug, rs, bad }) => rows.push({ story: 'fentanyl', drug, year: era, n: rs.length, fentanyl_n: bad.length, ...(drug === 'Cocaine / crack' ? { place: topPlace(bad)[0], place_n: topPlace(bad)[1] } : {}) }));

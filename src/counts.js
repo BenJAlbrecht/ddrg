@@ -80,7 +80,7 @@ dash.calc('drug_years', {
     // "Other" is a handful of unrelated drugs, so a line for it would say nothing.
     const mine = groups.filter((g) => !['Other', 'Not specified'].includes(g.category)).filter(passes(p, ['category', 'year_from', 'year_to']));
     return d3.rollups(mine, tally, (g) => g.category, (g) => g.year)
-      .flatMap(([category, years]) => years.filter(([, t]) => t.claimed >= 20).map(([year, { claimed: n, only, missing, fentanyl }]) => line({ category, year, n, only, missing, fentanyl })))
+      .flatMap(([category, years]) => years.filter(([, t]) => t.claimed >= counts.min_year).map(([year, { claimed: n, only, missing, fentanyl }]) => line({ category, year, n, only, missing, fentanyl })))
       .sort((a, b) => d3.ascending(a.category, b.category) || a.year - b.year);
   },
 });

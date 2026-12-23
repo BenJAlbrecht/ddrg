@@ -72,18 +72,6 @@ def look_up(copy, key):
     return value
 
 
-def facts_in(rows):
-    """Counts and dates from the data, for the {placeholders} in copy.json."""
-    ours, unc, reno, street = ([samples.day(r["date"]) for r in rows if r["source"] == s and r["date"]] for s in (samples.DRUGSDATA, samples.UNC, samples.RENO, samples.STREETCHECK))
-    facts = {"total": f"{len(rows):,}", "last_year": str(max(ours + unc + reno + street).year)}
-    for name, dates in (("unc", unc), ("reno", reno), ("streetcheck", street)):
-        facts |= {name: f"{len(dates):,}", f"{name}_from": f"{min(dates):%B %Y}", f"{name}_to": f"{max(dates):%B %Y}"}
-    # Reno's samples are dated by the last month of their report, but a report can start the month before.
-    months, year, _ = min((r for r in rows if r["source"] == samples.RENO), key=lambda r: samples.day(r["date"]))["sample_name"].split()
-    facts["reno_from"] = f"{samples.day(f'{months[:3]} 1, {year}'):%B %Y}"
-    return facts
-
-
 def count(args):
     """Count the samples and write data/counts.json. Returns the facts for the words."""
     if args.data:
@@ -98,11 +86,10 @@ def count(args):
     made = subprocess.run([node, str(SRC / "make-counts.js"), str(data)], capture_output=True, text=True, encoding="utf-8")
     if made.returncode:
         sys.exit(f"Counting the samples failed:\n{made.stderr}")
-    facts = facts_in(samples.read())
-    parts = {"facts": facts, **json.loads(made.stdout)}
+    parts = json.loads(made.stdout)
     lines = (f"{json.dumps(k)}:{json.dumps(v, ensure_ascii=False, separators=(',', ':'))}" for k, v in parts.items())
     out.write_text("{\n" + ",\n".join(lines) + "\n}\n", encoding="utf-8", newline="\n")
-    return facts
+    return parts["facts"]
 
 
 def put(text, facts):

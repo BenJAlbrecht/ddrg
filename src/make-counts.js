@@ -14,7 +14,7 @@ const NO_FILTERS = { region: '', place: '', category: '', substance: '', year_fr
 const calcs = {};
 let params = NO_FILTERS;
 const dash = { calc: (id, spec) => { calcs[id] = spec; }, params: () => params };
-new Function('dash', 'd3', fs.readFileSync(path.join(__dirname, 'calcs.js'), 'utf8'))(dash, d3);
+const { COPIED, MIN_YEAR } = new Function('dash', 'd3', `${fs.readFileSync(path.join(__dirname, 'calcs.js'), 'utf8')}\nreturn { COPIED, MIN_YEAR };`)(dash, d3);
 
 const cells = (row) => { Object.keys(row).forEach((k) => { if (row[k] === '') row[k] = null; }); return row; };
 const done = { samples: d3.csvParse(fs.readFileSync(process.argv[2], 'utf8').replace(/^\uFEFF/, ''), cells) };
@@ -27,6 +27,21 @@ const withFilter = (filter, fn) => {
   const out = fn();
   params = NO_FILTERS;
   FILTERED.forEach((id) => { delete done[id]; });
+  return out;
+};
+
+// Numbers and dates for the words on the page ({total}, {unc_from} and so on), from the samples the site counts.
+const facts = () => {
+  const raw = new Map(done.samples.map((s) => [s.id, s])), day = d3.timeParse('%b %d, %Y'), month = d3.timeFormat('%B %Y'), num = d3.format(',');
+  const rows = get('classified').map((r) => ({ ...r, day: day(raw.get(r.id).date), name: raw.get(r.id).sample_name }));
+  const out = { total: num(rows.length), last_year: String(d3.max(rows, (r) => r.year)) };
+  [['drugsdata', 'DrugsData.org'], ['unc', 'UNC Street Drug Analysis Lab'], ['reno', 'What The Cut'], ['streetcheck', 'StreetCheck']].forEach(([key, source]) => {
+    const own = rows.filter((r) => r.source === source), [first, last] = d3.extent(own, (r) => r.day);
+    Object.assign(out, { [key]: num(own.length), [`${key}_from`]: month(first), [`${key}_to`]: month(last) });
+  });
+  // Reno's samples are dated by the last month of their report, but a report can start the month before: "Nov/Dec 2025 report".
+  const [months, year] = d3.least(rows.filter((r) => r.source === 'What The Cut'), (r) => r.day).name.split(' ');
+  out.reno_from = month(day(`${months.slice(0, 3)} 1, ${year}`));
   return out;
 };
 
@@ -58,6 +73,9 @@ function tallyOf(rows) {
 }
 
 process.stdout.write(JSON.stringify({
+  facts: facts(),
+  min_year: MIN_YEAR,
+  unfinished_year: COPIED.endsWith('12-31') ? null : Number(COPIED.slice(0, 4)),
   drugs,
   places: places.map((d) => [d.place, d.place_name, d.region]),
   sources,
