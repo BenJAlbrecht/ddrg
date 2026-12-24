@@ -238,9 +238,33 @@ button { cursor: pointer; background: none; border: 0; padding: 0; text-align: i
   .finding-heroin .finding-plate .plate:empty { aspect-ratio: 4.16; }
 }
 
+/* ---- how strong was it: the DEA's exhibits, in a color of their own ---- */
+:root { --seized: #b18cff; }
+.strength { padding-top: clamp(80px, 8.5vw, 112px); }
+.strength .wrap > .note { margin-top: 10px; max-width: 46em; text-wrap: pretty; }
+.strength-in { display: grid; grid-template-columns: minmax(0, 3.7fr) minmax(0, 8.28fr); gap: 28px clamp(24px, 3.6vw, 56px); align-items: start; margin-top: clamp(32px, 4vw, 52px); }
+.strength-text p { max-width: 33em; font-size: 15.5px; }
+.strength-text p + p { margin-top: 14px; }
+.strength-text b { font-weight: 550; }
+.meters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 30px clamp(14px, 2vw, 26px); align-items: end; } /* the squares line up even if a caption takes two rows */
+.meter figcaption { margin-bottom: 12px; color: var(--muted); font-size: 13.5px; line-height: 1.35; }
+.meter b { display: block; color: var(--ink); font-size: 15px; font-weight: 450; }
+.meter .is-empty .pad { opacity: 0.22; }
+.pad-seized { fill: var(--seized); }
+.pad-typical { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.meter .is-at .pad { opacity: 1; fill: var(--edge); }
+.meter .hit { cursor: default; }
+.b-seized { background: var(--seized); border-radius: 3px; }
+.b-typical { box-shadow: inset 0 0 0 1.5px var(--ink); border-radius: 3px; }
+.strength .legend { color: var(--muted); font-size: 13.5px; }
+.strength .wrap > .strength-caveat { margin-top: clamp(26px, 3vw, 38px); font-size: 13.5px; }
+@media (max-width: 1040px) { .strength-in { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { .meters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 340px) { .meters { grid-template-columns: minmax(0, 1fr); } }
+
 /* ---- charts, shared ---- */
 .svg { display: block; overflow: visible; font-stretch: 88%; }
-.grid line, .playhead line, .pad, .pad-lit { shape-rendering: crispEdges; }
+.grid line, .playhead line, .pad, .pad-lit, .pad-seized { shape-rendering: crispEdges; }
 .grid line { stroke: var(--line); }
 .grid text, .ticks text { fill: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .ticks .is-on { fill: var(--ink); font-weight: 700; }

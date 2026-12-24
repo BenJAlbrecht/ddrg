@@ -23,7 +23,9 @@ The counts are made from `data/drugsdata_all.csv`, which stays on the computer t
 - [StreetCheck](https://streetcheck.org/Public/Results) is Brandeis University's app for community drug checking programs, mostly in the Northeast. `import_streetcheck.py` downloads its public table and adds the samples that are new.
 - [What The Cut](https://whatthecut.org/) is a free, anonymous drug checking program in Reno, Nevada. It posts a report every month or two as a picture, with counts instead of single results. The reports are typed out in `data/what_the_cut_reports.csv`, which isn't part of this project either, and `import_reno.py` turns each line into that many samples.
 
-This is an independent analysis and is not affiliated with DrugsData, Erowid, UNC, StreetCheck or What The Cut. People choose which samples to send in, so the results describe what was tested, not the whole drug supply.
+"How strong was it?" uses a fifth source, kept apart from the samples. The [DEA](https://www.dea.gov/dea-laboratory-information-management-system-lims-data) publishes a row for each exhibit its labs analyzed from 2010 through 2022, with purity in steps of 10 points. These are seizures, not samples people sent in, so they are never added to the counts above. `import_dea.py` counts them by drug, year and purity into `data/dea_purity.csv`, which is all the page uses and is part of this project.
+
+This is an independent analysis and is not affiliated with DrugsData, Erowid, UNC, StreetCheck, What The Cut or the DEA. People choose which samples to send in, so the results describe what was tested, not the whole drug supply.
 
 ## Which samples count
 
@@ -67,6 +69,7 @@ Edit the files in `src/`, not the built ones:
 | `opening.js` | The sound wave of 100 samples and the mirror ball |
 | `light.js` | The mirror ball's light on the whole page |
 | `story.js` | The findings |
+| `strength.js` | "How strong was it?", from the DEA's exhibits |
 | `explore.js` | The filters and the charts they work on (D3) |
 | `shared.js`, `runtime.js` | Chart helpers; loading, filters and redrawing |
 | `site.css` | The look |
@@ -81,8 +84,9 @@ This needs the full data in `data/`. Skip the steps you don't have anything new 
 2. **What The Cut:** type the new report's lines at the end of `data/what_the_cut_reports.csv` and run `py import_reno.py`.
 3. **UNC:** run `py import_unc.py`, which downloads the lab's current files.
 4. **StreetCheck:** run `py import_streetcheck.py`. It asks for one page at a time, so it takes about 15 minutes.
-5. Change `COPIED` at the top of `src/calcs.js` to the day you copied the data. The page marks that year as unfinished. Change the dates in `src/copy.json` and the numbers in `data/CREDITS.md` too.
-6. Run `py build_site.py`, then read the notes in `src/copy.json` again. The build fills in the numbers in {braces}, but not words like "about two thirds" or "mostly from Washington".
+5. **DEA:** if it releases a newer file, run `py import_dea.py --file` with it. This one doesn't need the full data.
+6. Change `COPIED` at the top of `src/calcs.js` to the day you copied the data. The page marks that year as unfinished. Change the dates in `src/copy.json` and the numbers in `data/CREDITS.md` too.
+7. Run `py build_site.py`, then read the notes in `src/copy.json` again. The build fills in the numbers in {braces}, but not words like "about two thirds" or "mostly from Washington".
 
 Add at least half a year of results at a time. Anyone can compare the counts before and after an update, and after a small one the difference can show everything that was in a single new sample.
 

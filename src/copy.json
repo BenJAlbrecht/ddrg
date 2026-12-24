@@ -122,6 +122,33 @@
     "pads_none": "None of these",
     "pads_label": "Pink cocaine samples that had each drug."
   },
+  "strength": {
+    "title": "How strong was it?",
+    "scope": "These numbers aren’t from the samples above. They come from the DEA’s labs, which measure the drugs its agents seize.",
+    "body": "Cocaine got stronger. The typical exhibit was <b>{cocaine_first}</b> pure in {cocaine_first_year} and <b>{cocaine_last}</b> in {cocaine_last_year}. Heroin went the other way, from <b>{heroin_first}</b> in {heroin_first_year} to <b>{heroin_last}</b> in {heroin_last_year}. Fentanyl is strong in tiny amounts, so it’s a small part of whatever it’s in: <b>{fentanyl_low_pct}%</b> of exhibits were less than 10% fentanyl. Meth barely changed: <b>{meth_high_pct}%</b> of exhibits were over 90% pure.",
+    "hint": "Each column is a year, and higher means stronger. Hover over or tap a square to see the numbers.",
+    "key_share": "Brighter means more exhibits were that pure",
+    "key_typical": "The typical exhibit that year",
+    "caveat": "Seizures aren’t what people bought, and they lean toward large amounts. The DEA’s labs measured the purity of {dea_measured} of their {dea_total} exhibits from {dea_from} to {dea_to}. A year stays empty if fewer than 100 exhibits of that drug were measured.",
+    "low": "under 10%",
+    "high": "over 90%",
+    "band": "{from}–{to}%",
+    "typical": "Typical in {year}: {band}",
+    "label": "{drug}: the typical exhibit was {first} pure in {first_year} and {last} pure in {last_year}.",
+    "tip_share": "{band} pure",
+    "tip_typical": "Typical exhibit",
+    "under_one": "under 1%",
+    "exhibits": "{n} exhibits measured",
+    "too_few": "Too few exhibits measured to show",
+    "cols": {
+      "drug": "Drug",
+      "year": "Year",
+      "n": "Exhibits measured",
+      "typical": "Typical purity",
+      "low": "Under 10% pure",
+      "high": "Over 90% pure"
+    }
+  },
   "explore": {
     "title": "Explore all {total} samples",
     "intro": "Pick a drug, a place or a year, and the charts below change to match. To share what you see, copy the page’s address."
@@ -191,6 +218,7 @@
       "Samples sold as a mix of heroin and fentanyl don’t count as sold as heroin.",
       "The record on the Fentanyl tab leaves out samples with no drug named. Since 2020, about half of those contained fentanyl, and most of the ones that did came from Massachusetts.",
       "Pink cocaine is any sample that was called pink cocaine, tusi or tucibi.",
+      "“How strong was it?” uses a different source: exhibits the DEA’s labs analyzed from {dea_from} to {dea_to}. None of them are counted anywhere else on this page. The DEA gives purity in steps of 10 points. The typical exhibit is the one in the middle when they’re lined up from weakest to strongest.",
       "The state is the one listed for the sample. Regions follow the Census Bureau. Years are when each result was published.",
       "For UNC’s samples, “sold as” is what the sender expected it to be, and the year is when the lab finished testing it. UNC’s names for substances were matched to the ones DrugsData uses.",
       "A sample listed by two sources counts once. Two records are the same sample when the place, the date, what it was sold as, the substances and their amounts all line up, even if the IDs differ.",
@@ -226,10 +254,10 @@
     },
     "source": {
       "title": "Where it comes from",
-      "body": "The largest part comes from the <a href=\"https://www.opioiddata.org/\">UNC Street Drug Analysis Lab</a>. North Carolina’s samples are in the public domain, and the other six states’ are used with the lab’s permission. The next largest comes from <a href=\"https://www.drugsdata.org/\">DrugsData.org</a>, which is run by the Erowid Center. It was copied on December 21, 2026. The StreetCheck samples come from the public results of <a href=\"https://streetcheck.org/Public/Results\">StreetCheck</a>, which is run by Brandeis University, and were copied on December 23, 2026. The Reno samples come from the monthly reports of <a href=\"https://whatthecut.org/\">What The Cut</a>. The code is on <a href=\"https://github.com/BenJAlbrecht/ddrg\">GitHub</a>."
+      "body": "The largest part comes from the <a href=\"https://www.opioiddata.org/\">UNC Street Drug Analysis Lab</a>. North Carolina’s samples are in the public domain, and the other six states’ are used with the lab’s permission. The next largest comes from <a href=\"https://www.drugsdata.org/\">DrugsData.org</a>, which is run by the Erowid Center. It was copied on December 21, 2026. The StreetCheck samples come from the public results of <a href=\"https://streetcheck.org/Public/Results\">StreetCheck</a>, which is run by Brandeis University, and were copied on December 23, 2026. The Reno samples come from the monthly reports of <a href=\"https://whatthecut.org/\">What The Cut</a>. The strength numbers come from the <a href=\"https://www.dea.gov/dea-laboratory-information-management-system-lims-data\">DEA’s public file of its lab results</a>, released in December 2023. The code is on <a href=\"https://github.com/BenJAlbrecht/ddrg\">GitHub</a>."
     }
   },
-  "footer": "This is an independent site. It isn’t affiliated with DrugsData, Erowid, UNC, StreetCheck or What The Cut.",
+  "footer": "This is an independent site. It isn’t affiliated with DrugsData, Erowid, UNC, StreetCheck, What The Cut or the DEA.",
   "messages": {
     "empty": "No samples match these filters. Clear one to see more.",
     "too_few": "No drug has a year with 100 samples here, so there are no lines to draw. Clear a filter to see more.",

@@ -8,6 +8,7 @@ The full data stays on this computer: it isn't part of the project, and the page
 makes from it with Node.js. Without the full data the counts stay as they are, so words and looks can still be changed.
 
 Reads   data/drugsdata_all.csv   the full data, if it is here
+        data/dea_purity.csv      the DEA's exhibits by drug, year and purity (see import_dea.py)
         src/copy.json            every word on the page
         src/*.html               the page, in order: nav, top, explore, bottom ({{hero.title}} pulls from copy.json)
         src/*.js, site.css       scripts and styles
@@ -15,6 +16,7 @@ Writes  data/counts.json, index.html, assets/site.css, assets/site.js
 """
 
 import argparse
+import csv
 import hashlib
 import html
 import json
@@ -29,8 +31,10 @@ import samples
 ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "src"
 COUNTS = "data/counts.json"
+DEA = "data/dea_purity.csv"  # made by import_dea.py
+STRENGTH = ["Cocaine", "Heroin", "Fentanyl", "Meth"]  # the drugs in "How strong was it?", in this order
 VENDOR = ["d3.min.js"]
-SCRIPTS = ["runtime.js", "counts.js", "shared.js", "opening.js", "light.js", "story.js", "explore.js"]  # calcs.js only runs here
+SCRIPTS = ["runtime.js", "counts.js", "shared.js", "opening.js", "light.js", "story.js", "strength.js", "explore.js"]  # calcs.js only runs here
 
 RUNTIME_CONFIG = {
     # Data a calc can name in `inputs`, fetched relative to index.html.
@@ -72,6 +76,22 @@ def look_up(copy, key):
     return value
 
 
+def strength(parts):
+    """Add the DEA's exhibits to the counts: for each drug and year, how many were at each purity, weakest first."""
+    with (ROOT / DEA).open(encoding="utf-8", newline="") as f:
+        rows = [{**r, "year": int(r["year"]), "exhibits": int(r["exhibits"])} for r in csv.DictReader(f)]
+    measured = [r for r in rows if r["purity"]]
+    by = {}
+    for r in measured:
+        if r["drug"] in STRENGTH:
+            by.setdefault((STRENGTH.index(r["drug"]), r["year"]), [0] * 10)[int(r["purity"]) // 10] += r["exhibits"]
+    parts["strength"] = {"drugs": STRENGTH, "rows": [[drug, year, *steps] for (drug, year), steps in sorted(by.items())]}
+    parts["facts"] |= {
+        "dea_total": f"{sum(r['exhibits'] for r in rows):,}", "dea_measured": f"{sum(r['exhibits'] for r in measured):,}",
+        "dea_from": str(min(r["year"] for r in rows)), "dea_to": str(max(r["year"] for r in rows)),
+    }
+
+
 def count(args):
     """Count the samples and write data/counts.json. Returns the facts for the words."""
     if args.data:
@@ -79,14 +99,16 @@ def count(args):
     data, out = ROOT / samples.DATA_FILE, ROOT / COUNTS
     if not data.exists():
         print("The full data isn't on this computer, so the counts stay as they are.")
-        return json.loads(out.read_text(encoding="utf-8"))["facts"]
-    node = shutil.which("node")
-    if not node:
-        sys.exit("Node.js counts the samples, and it isn't on this computer. Install it from https://nodejs.org and run this again.")
-    made = subprocess.run([node, str(SRC / "make-counts.js"), str(data)], capture_output=True, text=True, encoding="utf-8")
-    if made.returncode:
-        sys.exit(f"Counting the samples failed:\n{made.stderr}")
-    parts = json.loads(made.stdout)
+        parts = json.loads(out.read_text(encoding="utf-8"))
+    else:
+        node = shutil.which("node")
+        if not node:
+            sys.exit("Node.js counts the samples, and it isn't on this computer. Install it from https://nodejs.org and run this again.")
+        made = subprocess.run([node, str(SRC / "make-counts.js"), str(data)], capture_output=True, text=True, encoding="utf-8")
+        if made.returncode:
+            sys.exit(f"Counting the samples failed:\n{made.stderr}")
+        parts = json.loads(made.stdout)
+    strength(parts)
     lines = (f"{json.dumps(k)}:{json.dumps(v, ensure_ascii=False, separators=(',', ':'))}" for k, v in parts.items())
     out.write_text("{\n" + ",\n".join(lines) + "\n}\n", encoding="utf-8", newline="\n")
     return parts["facts"]

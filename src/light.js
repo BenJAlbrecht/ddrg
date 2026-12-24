@@ -124,7 +124,7 @@
         const cos = (dx / far) * big, sin = (dy / far) * big, near = Math.min(1, (far - r * 1.1) / 50);
         if (near <= 0) return; // behind the ball
         // It dims as a whole when any part of it comes near words.
-        let left = Math.min(through(x, y), through(x + cos * long, y + sin * long), through(x - cos * long, y - sin * long));
+        let left = Math.min(through(x, y), through(x + cos * long, y + sin * long), through(x - cos * long, y - sin * long), through(x - sin, y + cos), through(x + sin, y - cos)); // its middle, both ends and both sides
         const tall = Math.abs(sin) * long + Math.abs(cos);
         strips.forEach((s) => { const away = Math.max(s.y0 - y, y - s.y1, 0) - tall * 0.6; if (away < EDGE) left = Math.min(left, s.left + (1 - s.left) * Math.max(0, away / EDGE)); });
         const power = on * m.bright * strength(far) * near * left;

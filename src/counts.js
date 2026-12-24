@@ -100,3 +100,22 @@ dash.calc('place_list', { inputs: ['counts'], title: 'Places to filter by', desc
 // Worked out when the site was built (see calcs.js): the 100 bars in the opening, and the findings.
 dash.calc('plates', { inputs: ['counts'], title: 'Outcomes for the 100 bars in the opening', description: 'For all drugs and for each one. Ignores the menus.', fn: (counts) => counts.opening });
 dash.calc('site_story', { inputs: ['counts'], title: 'Figures for the findings', description: 'Ignores the menus.', fn: (counts) => counts.findings });
+
+// How pure the DEA's exhibits were. These are seizures, a different source from the samples, and are never added to them.
+// For each drug and year: how many exhibits the labs measured, the share at each ten points of purity, weakest first, and the
+// step the middle exhibit falls in. A year needs as many exhibits as a line over time does.
+dash.calc('strength', {
+  inputs: ['counts'],
+  title: 'How pure the DEA\u2019s exhibits were',
+  description: 'For cocaine, heroin, fentanyl and meth: the share of measured exhibits at each ten points of purity, by year.',
+  fn: (counts) => counts.strength.drugs.map((drug, at) => {
+    const years = counts.strength.rows.filter((r) => r[0] === at).map(([, year, ...steps]) => {
+      const n = d3.sum(steps);
+      let seen = 0;
+      const typical = steps.findIndex((v) => { seen += v; return seen >= n / 2; });
+      return { year, n, steps, shares: steps.map((v) => v / n), typical, shown: n >= counts.min_year };
+    });
+    const shown = years.filter((y) => y.shown), n = d3.sum(shown, (y) => y.n);
+    return { drug, years, shown, n, low_pct: share(d3.sum(shown, (y) => y.steps[0]), n), high_pct: share(d3.sum(shown, (y) => y.steps[9]), n) };
+  }),
+});

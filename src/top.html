@@ -125,3 +125,22 @@
     </div>
   </div>
 </section>
+
+<section class="strength" id="strength" aria-labelledby="strength-title">
+  <div class="wrap">
+    <h2 class="h2" id="strength-title">{{strength.title}}</h2>
+    <p class="note">{{strength.scope}}</p>
+    <div class="strength-in">
+      <div class="strength-text">
+        <p data-draw="strength_text"></p>
+        <p class="hint">{{strength.hint}}</p>
+      </div>
+      <div>
+        <div class="meters" data-draw="strength_meters"></div>
+        <ul class="legend"><li><i class="sw b-seized"></i>{{strength.key_share}}</li><li><i class="sw b-typical"></i>{{strength.key_typical}}</li></ul>
+        <details class="table" data-table="strength"><summary>{{table_toggle.show}}</summary></details>
+      </div>
+    </div>
+    <p class="note strength-caveat">{{strength.caveat}}</p>
+  </div>
+</section>
